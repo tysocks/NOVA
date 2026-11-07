@@ -245,3 +245,56 @@ def test_probe_api_endpoint(tmp_path: Path):
     body = response.json()
     assert body["source_type"] == "csv"
     assert "time_s" in body["time_index_candidates"]
+
+
+def test_probe_csv_drops_trailing_empty_columns(tmp_path: Path):
+    csv_path = tmp_path / "trailing.csv"
+    csv_path.write_text(
+        "Time(s),Load Cell 1(N),pTap 1(psi),, \n"
+        "0.215,53.2587,13.4885,,\n"
+        "0.225,53.2587,13.4885,,\n",
+        encoding="utf-8",
+    )
+    result = probe_file(str(csv_path))
+    assert result.time_index_default == "Time(s)"
+    assert "" not in result.time_index_candidates
+    assert all(not str(c).lower().startswith("unnamed") for c in result.time_index_candidates)
+    assert {c.channel_name for c in result.channels} == {"Load Cell 1(N)", "pTap 1(psi)"}
+
+
+def test_probe_csv_infers_odd_time_names(tmp_path: Path):
+    csv_path = tmp_path / "t.csv"
+    csv_path.write_text("t,P\n0.0,1.0\n0.1,2.0\n", encoding="utf-8")
+    result = probe_file(str(csv_path))
+    assert result.time_index_default == "t"
+    assert result.time_index_candidates == ["t", "P"]
+    assert [c.channel_name for c in result.channels] == ["P"]
+
+
+def test_probe_csv_string_only_does_not_raise(tmp_path: Path):
+    csv_path = tmp_path / "labels.csv"
+    csv_path.write_text("name,label\nalpha,one\nbeta,two\n", encoding="utf-8")
+    result = probe_file(str(csv_path))
+    assert result.time_index_default is None
+    assert result.time_index_candidates == ["name", "label"]
+    assert result.channels == []
+
+
+def test_probe_csv_explicit_sample_column(tmp_path: Path):
+    csv_path = tmp_path / "sample.csv"
+    csv_path.write_text("time_s,sample,P\n0.0,10.0,1.0\n0.1,10.1,2.0\n", encoding="utf-8")
+    result = probe_file(str(csv_path), time_index_channel="sample")
+    assert result.time_index_default == "sample"
+    assert {c.channel_name for c in result.channels} == {"time_s", "P"}
+
+
+def test_probe_api_odd_names_returns_candidates(tmp_path: Path):
+    csv_path = tmp_path / "odd.csv"
+    csv_path.write_text("Time (s),thrust\n0.0,1.0\n0.1,2.0\n", encoding="utf-8")
+    response = client.post("/api/v3/file/probe", json={"file_path": str(csv_path)})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["time_index_default"] == "Time (s)"
+    assert "Time (s)" in body["time_index_candidates"]
+    assert "thrust" in body["time_index_candidates"]
+    assert body["schema_validation"]["valid"] is True

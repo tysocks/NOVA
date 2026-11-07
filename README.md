@@ -119,8 +119,8 @@ Folder sources can be expanded like a tree. See [docs/data-file-formats.md](docs
 
 Channels from selected sources, plus calculated channels and aliases.
 
-- **+** — Add channels from source (two-column picker). Switch the **Source** dropdown to pick from each selected source in one session; channels keep a per-source identity when names overlap.
-- **Calculated channel** — A formula over other channels. Examples: `A + B`, `C/SQRT(2*810*(A-B))`, `RISE(A)`, `ROLLING_MEAN(A, 50)`, `BAND_PASS_FILTER(A, low, high)`. Other functions include `ABS`, `SQRT`, `SMOOTH`, `RMS`, `PEAK`, `TRAPZ`, `FALL`, and `SETTLING`.
+- **+** — Add channels from source (two-column picker). Switch the **Source** dropdown to pick from each selected source in one session. Channel keys are shared names: adding `THRUST` once loads that channel from every selected source that has it.
+- **Calculated channel** — A formula over other channels. Examples: `A + B`, `C/SQRT(2*810*(A-B))`, `DIFF(A)`, `INTEGRAL(A)`, `RISE(A)`, `ROLLING_MEAN(A, 50)`, `BAND_PASS_FILTER(A, low, high)`. Other functions include `ABS`, `SQRT`, `SMOOTH`, `RMS`, `PEAK`, `TRAPZ` (same as `INTEGRAL`), `DERIV` (same as `DIFF`), `FALL`, and `SETTLING`. `DIFF(A)` is a smoothed dA/dt (Savitzky–Golay, 11-sample window); use `DIFF(A, 1)` for a raw two-point derivative. `INTEGRAL`/`TRAPZ` is a cumulative trapezoidal integral versus time.
 
 If a calculated channel produces no finite values (for example `SQRT` of a negative input), Plot shows a status error instead of failing silently.
 
@@ -279,7 +279,7 @@ Runtime data (not committed): `%LOCALAPPDATA%\NOVA\` — libraries, settings, se
 - **Launch fails** — Run `.\.venv\Scripts\python .\backend\desktop_app.py` in a terminal and read the traceback. Also see `nova_backend.log`.
 - **UI changes do not appear** — Fully quit NOVA and start again from the command above. Desktop always starts a new backend; do not leave an old `uvicorn` running on port 8000.
 - **Folder picker does nothing** — Use the desktop app, not the browser. Native dialogs only exist in desktop mode.
-- **File plot is empty or slow** — Confirm ingest finished (status bar) and the original file path still exists. CSV needs a time column (`timestamp_utc`, `time`, `timestamp`, `datetime`, `time_s`, `TIME`, `SECONDS`, …) and numeric channels. After changing CSV unit/time options, use **↻** to re-ingest.
+- **File plot is empty or slow** — Confirm ingest finished (status bar) and the original file path still exists. CSV needs a time column (inferred from common names, or any column you pick as **Time Index Channel**) and numeric channels. After changing CSV unit/time options, use **Source → Edit** or **↻** to re-ingest.
 - **CSV units wrong / missing** — Enable **Parse Units from Header** and/or **Parse Units from Row** on the source, save, refresh.
 - **Calculated channel missing from plot** — Check the status toast after Plot. Domain errors (e.g. `SQRT` of a negative) produce no finite points and now raise a visible alarm.
 - **Disk use** — Delete `%LOCALAPPDATA%\NOVA\.nova_sessions\` and re-add files.

@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta, timezone
 import math
 
+import numpy as np
+
 from app.engine.calc_engine import apply_calculated_channels
 from app.engine.calc_graph import order_calculated_channels
 from app.models import CalculatedChannelSpec, TimeSeriesPoint
@@ -91,6 +93,70 @@ def test_formula_trapz_integral():
     values = [p.value for p in out]
     assert values[0] == 0.0
     assert values[-1] > values[0]
+
+
+def test_formula_integral_alias_matches_trapz():
+    base = [_row("A", float(i), i) for i in range(4)]
+    trapz = apply_calculated_channels(
+        base,
+        [CalculatedChannelSpec(kind="formula", name="t", channels=["A"], formula="TRAPZ(A)")],
+    )
+    integral = apply_calculated_channels(
+        base,
+        [CalculatedChannelSpec(kind="formula", name="i", channels=["A"], formula="INTEGRAL(A)")],
+    )
+    assert [p.value for p in trapz] == [p.value for p in integral]
+
+
+def test_formula_diff():
+    # A = 0, 2, 4, 6 at 1 Hz → dA/dt = 0, 2, 2, 2
+    base = [_row("A", float(i * 2), i) for i in range(4)]
+    specs = [
+        CalculatedChannelSpec(kind="formula", name="A_d", channels=["A"], formula="DIFF(A, 1)")
+    ]
+    out = apply_calculated_channels(base, specs)
+    values = [p.value for p in out]
+    assert values[0] == 0.0
+    assert values[1:] == [2.0, 2.0, 2.0]
+
+
+def test_formula_diff_default_tracks_linear_ramp():
+    base = [_row("A", float(i * 2), i) for i in range(20)]
+    out = apply_calculated_channels(
+        base,
+        [CalculatedChannelSpec(kind="formula", name="A_d", channels=["A"], formula="DIFF(A)")],
+    )
+    mid = [p.value for p in out][5:15]
+    assert all(abs(v - 2.0) < 1e-6 for v in mid)
+
+
+def test_formula_diff_default_is_smoother_than_raw():
+    vals = [float(i) + (0.4 if i % 2 else -0.4) for i in range(24)]
+    base = [_row("A", v, i) for i, v in enumerate(vals)]
+    raw = apply_calculated_channels(
+        base,
+        [CalculatedChannelSpec(kind="formula", name="raw", channels=["A"], formula="DIFF(A, 1)")],
+    )
+    smooth = apply_calculated_channels(
+        base,
+        [CalculatedChannelSpec(kind="formula", name="sg", channels=["A"], formula="DIFF(A)")],
+    )
+    raw_var = float(np.var([p.value for p in raw][2:]))
+    smooth_var = float(np.var([p.value for p in smooth][2:]))
+    assert smooth_var < raw_var * 0.5
+
+
+def test_formula_deriv_alias_matches_diff():
+    base = [_row("A", float(i * 2), i) for i in range(4)]
+    diff = apply_calculated_channels(
+        base,
+        [CalculatedChannelSpec(kind="formula", name="d", channels=["A"], formula="DIFF(A, 1)")],
+    )
+    deriv = apply_calculated_channels(
+        base,
+        [CalculatedChannelSpec(kind="formula", name="r", channels=["A"], formula="DERIV(A, 1)")],
+    )
+    assert [p.value for p in diff] == [p.value for p in deriv]
 
 
 def test_formula_rms_window():

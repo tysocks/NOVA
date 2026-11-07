@@ -127,6 +127,7 @@ def clean_ingestion_rule(row: Any) -> dict[str, Any]:
             parameters[key] = v
 
     icon = str(row.get("icon") or "").strip()
+    seed_source_ids = _as_str_list(row.get("seed_source_ids") or row.get("seedSourceIds") or [])
     rule: dict[str, Any] = {
         "id": str(row.get("id") or uuid.uuid4()),
         "name": name,
@@ -145,6 +146,7 @@ def clean_ingestion_rule(row: Any) -> dict[str, Any]:
         "units_in_row": bool(row.get("units_in_row") or False),
         "parameters": parameters,
         "updated_at": str(row.get("updated_at") or _now_iso()),
+        "seed_source_ids": seed_source_ids,
     }
     created = str(row.get("created_at") or "").strip()
     rule["created_at"] = created or rule["updated_at"]

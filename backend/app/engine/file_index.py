@@ -626,8 +626,13 @@ def run_ingest(
     )
     if not validation.valid:
         raise ValueError(validation.errors[0] if validation.errors else validation.summary)
-    existing = find_artifact_for_path(resolved)
-    artifact_id = existing or artifact_id_for_path(st, resolved)
+    existing = find_artifact_for_path(resolved, durability=mode)
+    artifact_id = existing or artifact_id_for_path(
+        st,
+        resolved,
+        durability=mode,
+        catalog_id=str(profile.get("id") or "") if mode == "permanent" else None,
+    )
     if existing and mode == "temporary" and not force:
         manifest = load_manifest(existing)
         if manifest and manifest.get("status") == "ready":

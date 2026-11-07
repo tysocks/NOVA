@@ -1249,7 +1249,7 @@ def ingest_lookup_by_path(
     from .engine.session_store import find_artifact_for_path
 
     _ = source_type
-    artifact_id = find_artifact_for_path(file_path)
+    artifact_id = find_artifact_for_path(file_path, durability="temporary")
     if not artifact_id:
         raise HTTPException(status_code=404, detail="No artifact for this file path.")
     manifest = get_ingest_status(artifact_id)
@@ -1262,6 +1262,8 @@ def ingest_lookup_by_path(
         channels=list(manifest.get("channels") or []),
         time_bounds=manifest.get("time_bounds"),
         error=manifest.get("error"),
+        test_id=int(manifest["test_run_id"]) if manifest.get("test_run_id") is not None else None,
+        durability=str(manifest.get("durability") or "temporary"),
     )
 
 
@@ -1277,6 +1279,8 @@ def ingest_status_v3(artifact_id: str) -> FileIngestResponse:
         channels=list(manifest.get("channels") or []),
         time_bounds=manifest.get("time_bounds"),
         error=manifest.get("error"),
+        test_id=int(manifest["test_run_id"]) if manifest.get("test_run_id") is not None else None,
+        durability=str(manifest.get("durability") or "temporary"),
     )
 
 

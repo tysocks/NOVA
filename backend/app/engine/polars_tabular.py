@@ -10,8 +10,11 @@ from typing import Any
 import polars as pl
 
 from ..services.file_sources import (
+    csv_header_keep,
+    csv_header_names,
     csv_units_from_row,
-    resolve_time_column_name,
+    infer_time_column,
+    resolve_column_name,
     _arrow_table,
     _split_name_unit,
     _tabular_channel_units,
@@ -142,6 +145,11 @@ def anchor_relative_time_to_ingest_utc(
     return df, t0
 
 
+def _samples_from_polars(df: pl.DataFrame, n: int = 50) -> dict[str, list]:
+    head = df.head(n)
+    return {str(c): head.get_column(c).to_list() for c in head.columns}
+
+
 def _normalize_time_frame(
     df: pl.DataFrame,
     *,
@@ -152,12 +160,13 @@ def _normalize_time_frame(
     if df.is_empty():
         raise ValueError(f"{source_label} file has no data rows.")
 
-    resolved_time_col = resolve_time_column_name(list(df.columns), time_col)
+    columns = list(df.columns)
+    if time_col and str(time_col).strip() and not resolve_column_name(columns, time_col):
+        raise ValueError(f"{source_label} time column '{time_col}' was not found.")
+    resolved_time_col = infer_time_column(columns, _samples_from_polars(df), explicit=time_col)
     if not resolved_time_col:
         raise ValueError(
-            f"{source_label} requires a time column "
-            "(timestamp_utc/time/timestamp/datetime/time_s/x_ms/TIME/SECONDS) "
-            "or an explicit time_index_channel."
+            f"{source_label} requires a time column or an explicit Time Index Channel."
         )
 
     dtype = df.schema[resolved_time_col]
@@ -173,12 +182,17 @@ def _normalize_time_frame(
         df = df.with_columns(pl.col(resolved_time_col).dt.replace_time_zone("UTC").alias("__time__"))
         df = df.filter(pl.col("__time__").is_not_null())
     else:
-        df = df.with_columns(
-            pl.col(resolved_time_col)
-            .cast(pl.Utf8, strict=False)
-            .str.to_datetime(time_zone="UTC", strict=False, exact=False)
-            .alias("__time__")
-        )
+        try:
+            df = df.with_columns(
+                pl.col(resolved_time_col)
+                .cast(pl.Utf8, strict=False)
+                .str.to_datetime(time_zone="UTC", strict=False, exact=False)
+                .alias("__time__")
+            )
+        except pl.exceptions.ComputeError:
+            raise ValueError(
+                f"{source_label} time column '{resolved_time_col}' could not be parsed as timestamps."
+            ) from None
         df = df.filter(pl.col("__time__").is_not_null())
 
     df = df.sort("__time__")
@@ -187,31 +201,41 @@ def _normalize_time_frame(
     return df, resolved_time_col, was_relative
 
 
-def _strip_polars_columns(df: pl.DataFrame) -> pl.DataFrame:
-    rename = {c: str(c).strip() for c in df.columns if str(c).strip() != str(c)}
-    return df.rename(rename) if rename else df
-
-
 def _read_csv_polars(
     file_path: str,
     *,
     units_in_row: bool,
     n_rows: int | None = None,
 ) -> pl.DataFrame:
-    """Read a CSV the same way ingest does. ``n_rows`` limits data rows only."""
+    """Read CSV with unique headers; drop blank/Unnamed columns from trailing commas.
+
+    ``n_rows`` limits data rows only.
+    """
+    headers = csv_header_names(file_path)
+    keep, names = csv_header_keep(headers)
+    if not names:
+        raise ValueError("CSV file has no header columns.")
+    read_kwargs: dict[str, Any] = {
+        "has_header": False,
+        "skip_rows": 2 if units_in_row else 1,
+        "infer_schema_length": 10000,
+        "ignore_errors": False,
+    }
+    if n_rows is not None:
+        read_kwargs["n_rows"] = int(n_rows)
     try:
-        read_kwargs: dict[str, Any] = {
-            "infer_schema_length": 10000,
-            "ignore_errors": False,
-        }
-        if units_in_row:
-            read_kwargs["skip_rows_after_header"] = 1
-        if n_rows is not None:
-            read_kwargs["n_rows"] = int(n_rows)
         df = pl.read_csv(file_path, **read_kwargs)
     except Exception as exc:
+        if "empty" in str(exc).lower():
+            return pl.DataFrame({name: [] for name in names})
         raise ValueError(f"Unable to read CSV contents: {exc}") from exc
-    return _strip_polars_columns(df)
+    pairs = [(idx, name) for idx, name in zip(keep, names) if idx < df.width]
+    if not pairs:
+        raise ValueError("CSV file has no header columns.")
+    idxs, final_names = zip(*pairs)
+    selected = [df.columns[i] for i in idxs]
+    df = df.select(selected)
+    return df.rename({old: new for old, new in zip(selected, final_names)})
 
 
 def _prepare_csv_frame(

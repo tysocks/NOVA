@@ -5,7 +5,7 @@ import pytest
 from fastapi import HTTPException
 
 from app.main import file_tests_api
-from app.services.file_sources import file_channels, file_tests, file_timeseries
+from app.services.file_sources import file_channels, file_tests, file_timeseries, infer_time_column
 
 
 def test_file_tests_accepts_time_s_column(tmp_path: Path):
@@ -29,7 +29,7 @@ def test_file_tests_raises_for_unreadable_csv(tmp_path: Path):
 
 def test_file_api_returns_parser_error_detail_for_user(tmp_path: Path):
     csv_path = tmp_path / "missing_time.csv"
-    csv_path.write_text("value\n1\n2\n", encoding="utf-8")
+    csv_path.write_text("name,label\nalpha,one\nbeta,two\n", encoding="utf-8")
 
     with pytest.raises(HTTPException) as exc_info:
         file_tests_api(source_type="csv", file_path=str(csv_path))
@@ -100,6 +100,75 @@ def test_csv_seconds_header_is_time_index(tmp_path: Path):
     csv_path.write_text("SECONDS,P1\n0.0,1.0\n0.1,2.0\n", encoding="utf-8")
     channels = file_channels("csv", str(csv_path))
     assert [c.channel_name for c in channels] == ["P1"]
+
+
+def test_infer_time_column_name_variants():
+    assert infer_time_column(["t", "P"]) == "t"
+    assert infer_time_column(["Time (s)", "P"]) == "Time (s)"
+    assert infer_time_column(["elapsed", "P"]) == "elapsed"
+    assert infer_time_column(["sample", "P"], explicit="sample") == "sample"
+    assert infer_time_column(["time_s", "sample", "P"], explicit="sample") == "sample"
+    assert infer_time_column(["time_s", "P"], explicit="missing") is None
+
+
+def test_infer_time_column_from_samples():
+    assert infer_time_column(
+        ["when", "P"],
+        {"when": ["2024-01-01T00:00:00Z", "2024-01-01T00:00:01Z"], "P": [1.0, 2.0]},
+    ) == "when"
+    assert infer_time_column(
+        ["cycle", "P"],
+        {"cycle": [0.0, 0.1, 0.2], "P": [10.0, 9.0, 11.0]},
+    ) == "cycle"
+    assert infer_time_column(
+        ["name", "label"],
+        {"name": ["alpha", "beta"], "label": ["one", "two"]},
+    ) is None
+
+
+def test_csv_t_header_is_time_index(tmp_path: Path):
+    csv_path = tmp_path / "t.csv"
+    csv_path.write_text("t,P\n0.0,1.0\n0.1,2.0\n", encoding="utf-8")
+    channels = file_channels("csv", str(csv_path))
+    assert [c.channel_name for c in channels] == ["P"]
+
+
+def test_csv_time_with_units_header_is_time_index(tmp_path: Path):
+    csv_path = tmp_path / "time_units.csv"
+    csv_path.write_text("Time (s),P\n0.0,1.0\n0.1,2.0\n", encoding="utf-8")
+    channels = file_channels("csv", str(csv_path))
+    assert [c.channel_name for c in channels] == ["P"]
+
+
+def test_csv_elapsed_header_is_time_index(tmp_path: Path):
+    csv_path = tmp_path / "elapsed.csv"
+    csv_path.write_text("elapsed,P\n0.0,1.0\n0.1,2.0\n", encoding="utf-8")
+    channels = file_channels("csv", str(csv_path))
+    assert [c.channel_name for c in channels] == ["P"]
+
+
+def test_csv_first_monotonic_numeric_is_time_index(tmp_path: Path):
+    csv_path = tmp_path / "cycle.csv"
+    csv_path.write_text("cycle,P\n0.0,10.0\n0.1,9.0\n0.2,11.0\n", encoding="utf-8")
+    channels = file_channels("csv", str(csv_path))
+    assert [c.channel_name for c in channels] == ["P"]
+
+
+def test_csv_explicit_sample_column_is_time_index(tmp_path: Path):
+    csv_path = tmp_path / "sample.csv"
+    csv_path.write_text("time_s,sample,P\n0.0,10.0,1.0\n0.1,10.1,2.0\n", encoding="utf-8")
+    channels = file_channels("csv", str(csv_path), time_index_channel="sample")
+    names = [c.channel_name for c in channels]
+    assert "sample" not in names
+    assert "time_s" in names
+    assert "P" in names
+
+
+def test_csv_explicit_unparseable_time_does_not_fallback(tmp_path: Path):
+    csv_path = tmp_path / "no_fallback.csv"
+    csv_path.write_text("time_s,label,P\n0.0,alpha,1.0\n0.1,beta,2.0\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="could not be parsed"):
+        file_channels("csv", str(csv_path), time_index_channel="label")
 
 
 def test_h5_file_source_errors_without_telemetry_time(tmp_path: Path):

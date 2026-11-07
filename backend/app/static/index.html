@@ -909,6 +909,12 @@
     .scalePickerCol label{ margin:0 0 4px 2px; font-size:0.72rem; }
     .scalePickerCol .modalList{ max-height:52vh; overflow-x:hidden; min-width:0; border:none; background:transparent; padding:1px 0; }
     .scalePickerCol select{ margin-bottom:4px; padding:4px; font-size:0.70rem; }
+    .scalePickerCol .searchInput{
+      flex:0 0 auto;
+      width:100%;
+      min-width:0;
+      margin:0 0 6px;
+    }
     .channelTransferGrid{ display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:6px; align-items:stretch; width:100%; min-width:0; }
     .channelTransferBtns{ display:flex; flex-direction:column; gap:4px; justify-content:center; }
     .channelTransferBtns button{ min-width:32px !important; width:32px !important; padding:4px 0 !important; border-radius:4px !important; }
@@ -1758,6 +1764,41 @@
       width:100%;
       min-height:30px;
       box-sizing:border-box;
+    }
+    .parseUnitsToggle{
+      display:flex;
+      align-items:center;
+      gap:2px;
+      width:100%;
+      min-width:0;
+      height:30px;
+      box-sizing:border-box;
+    }
+    .parseUnitsToggle button{
+      flex:1 1 0;
+      min-width:0;
+      height:26px;
+      margin:0;
+      padding:0 6px;
+      border:0;
+      border-radius:4px;
+      background:transparent;
+      color:var(--nova-text-dim);
+      font:inherit;
+      font-size:0.72rem;
+      line-height:1.2;
+      cursor:pointer;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .parseUnitsToggle button:hover{
+      background:var(--nova-hover);
+      color:var(--nova-text);
+    }
+    .parseUnitsToggle button.is-on{
+      background:var(--nova-active);
+      color:var(--nova-text);
     }
     .itemRow.rangeDragging{
       opacity:0.45;
@@ -3052,19 +3093,25 @@
           </div>
         </div>`;
     }
+    function toChannelListKey(id){
+      const raw=String(id??"").trim();
+      if(!raw) return "";
+      if(isCalculatedChannelKey(raw) || isAliasChannelKey(raw)) return raw;
+      const short=String(channelKeyFromId(raw)||"").trim();
+      if(isCalculatedChannelKey(short) || isAliasChannelKey(short)) return short;
+      return short;
+    }
     function migrateChannelKeySet(values){
       const out=new Set();
       (values||[]).forEach((v)=>{
-        const raw=String(v??"").trim();
-        if(!raw) return;
-        if(isSourceScopedChannelKey(raw)){
-          out.add(raw);
-          return;
-        }
-        const key=String(channelKeyFromId(raw)||"").trim();
+        const key=toChannelListKey(v);
         if(key) out.add(key);
       });
       return out;
+    }
+    function canonicalizeChannelIdSets(){
+      addedChannelIds=migrateChannelKeySet(addedChannelIds);
+      selectedChannelIds=migrateChannelKeySet(selectedChannelIds);
     }
     function findCalculatedByKey(name){
       return (state.calculatedChannels||[]).find((c)=>c.name===name)||null;
@@ -7986,8 +8033,12 @@
       if(zoomDetailFetchAbort){ try{ zoomDetailFetchAbort.abort(); }catch{} zoomDetailFetchAbort=null; }
       zoomDetailFetchGen+=1;
     }
-    function channelPickerSourceOptions(){
-      const activeIds=new Set(effectiveSelectedSourceIds());
+    function channelPickerSourceOptions(sourceIds=null){
+      const activeIds=new Set(
+        Array.isArray(sourceIds) && sourceIds.length
+          ? sourceIds.map(String)
+          : effectiveSelectedSourceIds()
+      );
       const out=[];
       state.sources.forEach((s)=>{
         if(!activeIds.has(s.id)) return;
@@ -8002,6 +8053,14 @@
         }
       });
       return out;
+    }
+    function filterChannelTransferRows(rows, query){
+      const terms=String(query||"").trim().split(/\s+/).filter(Boolean);
+      if(!terms.length) return rows;
+      return (rows||[]).filter((r)=>{
+        const blob=`${r.primary||""} ${r.sourceLabel||""} ${r.meta||""} ${r.id||""}`;
+        return terms.every((term)=>blob.includes(term));
+      });
     }
     function defaultChannelPickerSourceId(options){
       if(!options.length) return null;
@@ -8088,8 +8147,21 @@
       }).join("");
     }
     async function fetchFileSourceChannelRows(fileSrc){
+      unlinkPermanentFileArtifact(fileSrc);
+      const fileQuery=()=>{
+        const p=new URLSearchParams();
+        p.append("source_type", fileSrc.type);
+        p.append("file_path", fileSrc.file_path||"");
+        if(supportsHeaderUnitParsing(fileSrc.type) && fileSrc.units_in_headers) p.append("units_in_headers","true");
+        if(supportsHeaderUnitParsing(fileSrc.type) && fileSrc.units_in_row) p.append("units_in_row","true");
+        if(fileSrc.time_index_channel) p.append("time_index_channel", fileSrc.time_index_channel);
+        return getJson(`/api/file/channels?${p.toString()}`);
+      };
+      // Original file sources always list native file channels so a later
+      // channel-filtered ingest cannot hide columns from the source.
+      if(isOriginalFileSource(fileSrc)) return fileQuery();
       await linkArtifactForSource(fileSrc);
-      if(fileSrc.artifact_id){
+      if(fileSrc.artifact_id && String(fileSrc.durability||"temporary")!=="permanent"){
         try{
           return await getJson(`/api/v3/ingest/${encodeURIComponent(fileSrc.artifact_id)}/channels`);
         }catch(err){
@@ -8099,13 +8171,7 @@
           delete fileSrc.test_id;
         }
       }
-      const p=new URLSearchParams();
-      p.append("source_type", fileSrc.type);
-      p.append("file_path", fileSrc.file_path||"");
-      if(supportsHeaderUnitParsing(fileSrc.type) && fileSrc.units_in_headers) p.append("units_in_headers","true");
-      if(supportsHeaderUnitParsing(fileSrc.type) && fileSrc.units_in_row) p.append("units_in_row","true");
-      if(fileSrc.time_index_channel) p.append("time_index_channel", fileSrc.time_index_channel);
-      return getJson(`/api/file/channels?${p.toString()}`);
+      return fileQuery();
     }
     async function fetchChannelsForDb(dbId){
       const rows=[];
@@ -8893,6 +8959,45 @@
     function isPostgresConnSource(s){ return s && s.type==="postgres" && !isPostgresTestLeaf(s); }
     function isFileSourceType(t){ return t==="csv" || t==="h5" || t==="tdms" || t==="parquet" || t==="arrow"; }
     function supportsHeaderUnitParsing(t){ return t==="csv"; }
+    function parseUnitsMode(unitsInHeaders, unitsInRow){
+      if(unitsInHeaders) return "header";
+      if(unitsInRow) return "row";
+      return "none";
+    }
+    function parseUnitsFlags(mode){
+      return {
+        unitsInHeaders:mode==="header",
+        unitsInRow:mode==="row",
+      };
+    }
+    function parseUnitsToggleHtml(id, mode){
+      const value=mode==="header"||mode==="row"?mode:"none";
+      const btn=(val, label)=>{
+        const on=value===val;
+        return `<button type="button" data-value="${val}" aria-pressed="${on?"true":"false"}"${on?' class="is-on"':""}>${label}</button>`;
+      };
+      return `<div class="parseUnitsToggle" id="${escAttr(id)}" data-parse-units="${value}" role="group" aria-label="Parse Units">${btn("none","None")}${btn("header","From Header")}${btn("row","From Row")}</div>`;
+    }
+    function readParseUnitsMode(id){
+      const mode=String(byId(id)?.dataset?.parseUnits||"none");
+      return mode==="header"||mode==="row"?mode:"none";
+    }
+    function wireParseUnitsToggle(id, onChange){
+      const root=byId(id);
+      if(!root) return;
+      root.querySelectorAll("button[data-value]").forEach((btn)=>{
+        btn.addEventListener("click", ()=>{
+          const next=String(btn.dataset.value||"none");
+          root.dataset.parseUnits=next;
+          root.querySelectorAll("button[data-value]").forEach((other)=>{
+            const on=other===btn;
+            other.classList.toggle("is-on", on);
+            other.setAttribute("aria-pressed", on?"true":"false");
+          });
+          if(typeof onChange==="function") onChange(next);
+        });
+      });
+    }
     function detectFileTypeFromPath(filePath){
       const lower=String(filePath||"").toLowerCase();
       if(lower.endsWith(".csv")) return "csv";
@@ -8903,6 +9008,25 @@
       return "";
     }
     function isFileSource(s){ return s && isFileSourceType(s.type); }
+    function isOriginalFileSource(s){ return isFileSource(s) && !isCatalogSource(s); }
+    function invalidateCatalogCacheForSource(src){
+      const path=normalizeFilePath(src?.file_path||"");
+      const sid=String(src?.id||"");
+      if(!path && !sid) return;
+      for(const key of [...catalogCache.keys()]){
+        const blob=String(key).toLowerCase();
+        if((path && blob.includes(path)) || (sid && blob.includes(sid.toLowerCase()))) catalogCache.delete(key);
+      }
+    }
+    function unlinkPermanentFileArtifact(src){
+      if(!isOriginalFileSource(src) || !src.artifact_id) return false;
+      if(String(src.durability||"")!=="permanent") return false;
+      src.artifact_id="";
+      delete src.test_id;
+      src.durability="temporary";
+      invalidateCatalogCacheForSource(src);
+      return true;
+    }
     function normalizeFilePath(p){ return String(p||"").trim().replace(/\\/g,"/").toLowerCase(); }
     function findFileSourceByPath(filePath, sourceType){
       const norm=normalizeFilePath(filePath);
@@ -8910,13 +9034,19 @@
     }
     function v3ClientReady(){ return !!window.NovaV3; }
     async function linkArtifactForSource(src){
-      if(!src||!isFileSource(src)||!src.file_path||src.artifact_id) return src;
+      if(!src||!isFileSource(src)||!src.file_path) return src;
+      unlinkPermanentFileArtifact(src);
+      if(src.artifact_id) return src;
       try{
         const p=new URLSearchParams();
         p.append("file_path",src.file_path);
         p.append("source_type",src.type);
         const ing=await getJson(`/api/v3/ingest/by-path?${p.toString()}`);
-        if(ing&&ing.artifact_id) src.artifact_id=ing.artifact_id;
+        if(ing&&ing.artifact_id && String(ing.durability||"temporary")!=="permanent"){
+          src.artifact_id=ing.artifact_id;
+          if(ing.test_id!=null) src.test_id=Number(ing.test_id);
+          src.durability=ing.durability||"temporary";
+        }
       }catch{}
       return src;
     }
@@ -9735,23 +9865,39 @@
     function syncGlobalPlotTimeMode(plot){
       plotTimeMode=timeModeForPlot(plot || getActivePlot());
     }
-    function applyDefaultSourceRangeT0(){
-      // Stacked/Grid default: each source's t0 is its source-range start, until Align Sources.
-      let applied=0;
-      (typeof rangeCapableSources==="function" ? rangeCapableSources() : []).forEach((src)=>{
-        if(!src || src.t0Aligned) return;
-        const sr=typeof findSourceRangeForSource==="function" ? findSourceRangeForSource(src) : null;
-        if(!sr) return;
+    function applyT0FromRanges(ranges){
+      const bySource=new Map();
+      (ranges||[]).forEach((r)=>{
+        const sid=String(r.source_id||(typeof resolveRangeSourceId==="function"?resolveRangeSourceId(r):"")||"");
+        if(!sid) return;
         const startMs=typeof parseRangeTimeMs==="function"
-          ? parseRangeTimeMs(sr.start_time)
-          : Date.parse(String(sr.start_time||""));
+          ? parseRangeTimeMs(r.start_time)
+          : Date.parse(String(r.start_time||""));
         if(!Number.isFinite(startMs)) return;
+        const prev=bySource.get(sid);
+        if(prev==null || startMs<prev) bySource.set(sid, startMs);
+      });
+      let applied=0;
+      bySource.forEach((startMs, sid)=>{
+        const src=state.sources.find((s)=>String(s.id)===sid);
+        if(!src) return;
         const iso=new Date(startMs).toISOString();
         if(src.t0_utc===iso) return;
         src.t0_utc=iso;
         applied+=1;
       });
       return applied;
+    }
+    function applyDefaultSourceRangeT0(){
+      // Stacked/Grid default: each source's t0 is its source-range start, until Align Sources.
+      const pool=(typeof rangeCapableSources==="function" ? rangeCapableSources() : []).filter((src)=>src && !src.t0Aligned);
+      const ranges=pool.map((src)=>typeof findSourceRangeForSource==="function" ? findSourceRangeForSource(src) : null).filter(Boolean);
+      return applyT0FromRanges(ranges);
+    }
+    function applyT0AnchorsForMode(){
+      const selected=(typeof getSelectedRanges==="function" ? getSelectedRanges() : []).filter((r)=>r && !isSourceRange(r));
+      if(selected.length) return applyT0FromRanges(selected);
+      return applyDefaultSourceRangeT0();
     }
     function timeRefLabel(ref){
       if(ref==="absolute") return "UTC";
@@ -9795,6 +9941,7 @@
         active.eventOverlayActive=false;
       }
       plotTimeMode=next;
+      if(next==="t0_relative") applyT0AnchorsForMode();
       // Keep per-source timeRef in sync with the active plot mode so saved state
       // cannot resurrect a sticky t0 view after reload.
       (state.sources||[]).forEach((src)=>{
@@ -11355,14 +11502,8 @@
           <div style="grid-column:1 / -1;"><label>Source Filepath</label><input id="m_df_path" type="text" value="${escAttr(filePath)}" /></div>
           ${isTdms ? "" : `<div style="grid-column:1 / -1;"><label>Time Index Channel</label><select id="m_df_time">${timeOptions}</select></div>`}
           <div id="m_df_units_wrap" style="grid-column:1 / -1; display:${showUnitsCheckbox?"block":"none"};">
-            <label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:normal;font-size:0.72rem;color:var(--nova-text);">
-              <input id="m_df_units" type="checkbox" style="width:auto;margin:0;" />
-              Parse Units from Header
-            </label>
-            <label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:normal;font-size:0.72rem;color:var(--nova-text);margin-top:8px;">
-              <input id="m_df_units_row" type="checkbox" style="width:auto;margin:0;" />
-              Parse Units from Row
-            </label>
+            <label>Parse Units</label>
+            ${parseUnitsToggleHtml("m_df_units", "none")}
           </div>
           <div style="grid-column:1 / -1;">
             ${csvPreviewSectionHtml("m_df_preview")}
@@ -11391,8 +11532,9 @@
           setStatus(`Source already added for this file: ${dup.name}`);
           return true;
         }
-        const unitsInHeaders=supportsHeaderUnitParsing(resolvedType) ? Boolean(byId("m_df_units")?.checked) : false;
-        const unitsInRow=supportsHeaderUnitParsing(resolvedType) ? Boolean(byId("m_df_units_row")?.checked) : false;
+        const unitsFlags=parseUnitsFlags(supportsHeaderUnitParsing(resolvedType) ? readParseUnitsMode("m_df_units") : "none");
+        const unitsInHeaders=unitsFlags.unitsInHeaders;
+        const unitsInRow=unitsFlags.unitsInRow;
         let latestProbe=null;
         try{
           latestProbe=await probeDataFile(path, { unitsInHeaders, unitsInRow, timeIndexChannel: timeIndex });
@@ -11425,8 +11567,8 @@
         return {
           request:{
             file_path:path,
-            units_in_headers:Boolean(byId("m_df_units")?.checked),
-            units_in_row:Boolean(byId("m_df_units_row")?.checked),
+            units_in_headers:parseUnitsFlags(readParseUnitsMode("m_df_units")).unitsInHeaders,
+            units_in_row:parseUnitsFlags(readParseUnitsMode("m_df_units")).unitsInRow,
             time_index_channel:timeIndex||null,
             limit_rows:50,
             limit_cols:40,
@@ -11439,8 +11581,9 @@
         const probeType=detectFileTypeFromPath(path)||fileType;
         const unitsWrap=byId("m_df_units_wrap");
         if(unitsWrap) unitsWrap.style.display=supportsHeaderUnitParsing(probeType)?"block":"none";
-        const unitsInHeaders=supportsHeaderUnitParsing(probeType) ? Boolean(byId("m_df_units")?.checked) : false;
-        const unitsInRow=supportsHeaderUnitParsing(probeType) ? Boolean(byId("m_df_units_row")?.checked) : false;
+        const probeFlags=parseUnitsFlags(supportsHeaderUnitParsing(probeType) ? readParseUnitsMode("m_df_units") : "none");
+        const unitsInHeaders=probeFlags.unitsInHeaders;
+        const unitsInRow=probeFlags.unitsInRow;
         try{
           const next=await probeDataFile(path, { unitsInHeaders, unitsInRow, timeIndexChannel: timeIndex });
           const flagEl=byId("m_df_probe_flag");
@@ -11456,10 +11599,7 @@
       if(pathInput) pathInput.addEventListener("input", refreshProbe);
       const timeSel=byId("m_df_time");
       if(timeSel && !isTdms) timeSel.onchange=refreshProbe;
-      const unitsCb=byId("m_df_units");
-      if(unitsCb) unitsCb.onchange=refreshProbe;
-      const unitsRowCb=byId("m_df_units_row");
-      if(unitsRowCb) unitsRowCb.onchange=refreshProbe;
+      wireParseUnitsToggle("m_df_units", refreshProbe);
       scheduleCsvPreview("m_df_preview", buildDataFilePreviewSpec);
     }
     function startDataFileSourcePicker(){
@@ -13594,10 +13734,7 @@
     let channelClipboard=[];
     const channelClipboardTargets=[];
     function normalizeChannelClipboardKey(id){
-      const raw=String(id??"").trim();
-      if(!raw) return "";
-      if(isSourceScopedChannelKey(raw)) return raw;
-      return channelKeyFromId(raw) || raw;
+      return toChannelListKey(id);
     }
     function channelPickerRowForKey(id){
       const key=normalizeChannelClipboardKey(id);
@@ -13680,14 +13817,14 @@
       const keys=channelClipboard.map(normalizeChannelClipboardKey).filter(Boolean);
       const accept=(key)=>acceptClipboardChannel(key, target);
       const addOne=(key)=>{
-        if(!accept(key) || target.selected.has(key)) return false;
-        target.selected.add(key);
-        const name=channelKeyFromId(key);
-        if(name && name!==key) target.selected.delete(name);
-        if(target.rowCache && !target.rowCache.has(key)){
+        const name=toChannelListKey(key);
+        if(!accept(name) || target.selected.has(name)) return false;
+        [...target.selected].forEach((k)=>{ if(toChannelListKey(k)===name) target.selected.delete(k); });
+        target.selected.add(name);
+        if(target.rowCache && !target.rowCache.has(name)){
           const allRows=typeof target.getAllRows==="function" ? target.getAllRows() : null;
-          const cached=Array.isArray(allRows) ? allRows.find((r)=>r.id===key) : null;
-          target.rowCache.set(key, cached || channelPickerRowForKey(key));
+          const cached=Array.isArray(allRows) ? allRows.find((r)=>toChannelListKey(r.id)===name || r.primary===name) : null;
+          target.rowCache.set(name, cached ? { ...cached, id:name, primary:name, sourceLabel:"" } : channelPickerRowForKey(name));
         }
         return true;
       };
@@ -13754,7 +13891,9 @@
         return false;
       }
       let added=0;
-      channelClipboard.forEach((key)=>{
+      channelClipboard.forEach((raw)=>{
+        const key=toChannelListKey(raw);
+        if(!key) return;
         if(!addedChannelIds.has(key)){
           addedChannelIds.add(key);
           added+=1;
@@ -14965,11 +15104,24 @@
     function channelsBlockFromIncludeEntries(entries, mode, preserve={}){
       return channelsBlockFromChannelEntries(entries, mode, preserve);
     }
+    function expandIngestionSourceIds(ids){
+      const out=new Set();
+      (ids||[]).forEach((id)=>{
+        const src=state.sources.find((s)=>String(s.id)===String(id));
+        if(!src) return;
+        if(isFolderSource(src)){
+          folderDescendantFileSources(src.id).forEach((child)=>out.add(child.id));
+          return;
+        }
+        if(isFileSource(src)||isPostgresTestLeaf(src)||isCatalogSource(src)) out.add(String(src.id));
+      });
+      return [...out];
+    }
     function ingestionSourceIdsForRule(seedSourceIds=null){
-      if(Array.isArray(seedSourceIds) && seedSourceIds.length){
-        return [...new Set(seedSourceIds.map(String).filter(Boolean))];
-      }
-      return [...new Set(effectiveSelectedSourceIds().map(String).filter(Boolean))];
+      return expandIngestionSourceIds([
+        ...(Array.isArray(seedSourceIds)?seedSourceIds:[]),
+        ...effectiveSelectedSourceIds(),
+      ]);
     }
     async function collectIngestionReferenceChannels(seedSourceIds=null){
       const sourceIds=ingestionSourceIdsForRule(seedSourceIds);
@@ -14980,7 +15132,6 @@
         let db=null;
         try{
           if(isFileSource(src)){
-            await ensureFileSourceIndexed(src);
             db=state.databases.find((d)=>d.sourceId===src.id) || ensureFileSourceCatalog(src);
           }else if(isCatalogSource(src)){
             db=state.databases.find((d)=>d.sourceId===src.id) || ensureCatalogSourceDb(src);
@@ -14989,7 +15140,6 @@
           }else if(isFolderSource(src)){
             for(const child of folderDescendantFileSources(src.id)){
               try{
-                await ensureFileSourceIndexed(child);
                 const childDb=state.databases.find((d)=>d.sourceId===child.id) || ensureFileSourceCatalog(child);
                 if(!childDb) continue;
                 const rows=await fetchChannelsForDb(childDb.id);
@@ -15068,7 +15218,6 @@
         ).map((d)=>({
           id:String(d.id||""),
           label:d.name||d.id,
-          meta:d.catalog_path||"",
         }));
       }catch{ rows=[]; }
       return rows.filter((r)=>r.id);
@@ -15258,11 +15407,15 @@
       seedSourceIds=null,
     }={}){
       const draft=rule ? structuredClone(rule) : blankIngestionRule();
+      const boundSourceIds=expandIngestionSourceIds([
+        ...(Array.isArray(seedSourceIds)?seedSourceIds:[]),
+        ...(Array.isArray(draft.seed_source_ids)?draft.seed_source_ids:[]),
+      ]);
       await loadRangeDefinitionLibrary();
       let refChannels=Array.isArray(referenceChannels) ? referenceChannels.slice() : null;
       if(!refChannels){
         try{
-          refChannels=await collectIngestionReferenceChannels(seedSourceIds);
+          refChannels=await collectIngestionReferenceChannels(boundSourceIds);
         }catch{
           refChannels=[];
         }
@@ -15362,6 +15515,7 @@
           range_definition_ids:rangeDefinitionIds.slice(),
           units_in_headers:String(byId("ing_units")?.value||"false")==="true",
           units_in_row:String(byId("ing_units_row")?.value||"false")==="true",
+          seed_source_ids:ingestionSourceIdsForRule(boundSourceIds),
           updated_at:new Date().toISOString(),
         };
         let library=await loadIngestionLibrary();
@@ -15584,14 +15738,16 @@
       };
 
       const openIncludeFromReferences=()=>{
-        if(!selectedSourceIds.size || !effectiveSelectedSourceIds().length){
-          setStatus("Select at least one source first.", true);
+        const sourceIds=ingestionSourceIdsForRule(boundSourceIds);
+        if(!sourceIds.length){
+          setStatus("Select at least one source to add channels from.", true);
           return;
         }
         const prevBySource=Object.fromEntries(includeEntries.map((e)=>[e.source, e]));
         const chosen=new Set(includeEntries.map((e)=>e.source));
         void showAddChannelsModal({
           external:true,
+          sourceIds,
           selectedSet:chosen,
           modalTitle:`Ingestion > Add Channels`,
           titleHtml:ingestionWindowTitleHtml(...titleParts, "Add Channels"),
@@ -19233,16 +19389,25 @@
     async function ensureFileSourceIndexed(src){
       if(!src || !isFileSource(src) || !src.file_path) return src;
       ensureFileSourceCatalog(src);
+      unlinkPermanentFileArtifact(src);
       if(src.artifact_id){
         try{
           const st=await getJson(`/api/v3/ingest/${encodeURIComponent(src.artifact_id)}/status`);
           if(st && st.status==="ready" && st.artifact_id){
-            if(st.test_id!=null) src.test_id=Number(st.test_id);
-            src.durability=st.durability||src.durability||"temporary";
-            try{
-              await postJson("/api/ranges/ensure-source", rangeSourceRef(src));
-            }catch{}
-            return src;
+            const dur=st.durability||src.durability||"temporary";
+            if(isOriginalFileSource(src) && String(dur)==="permanent"){
+              src.artifact_id="";
+              delete src.test_id;
+              src.durability="temporary";
+              invalidateCatalogCacheForSource(src);
+            }else{
+              if(st.test_id!=null) src.test_id=Number(st.test_id);
+              src.durability=dur;
+              try{
+                await postJson("/api/ranges/ensure-source", rangeSourceRef(src));
+              }catch{}
+              return src;
+            }
           }
         }catch{}
         // Stale after process restart (temporary cache cleared) — re-ingest.
@@ -21985,23 +22150,34 @@
           ? await getJson(`/api/catalog/tests/${tid}/channels${q}`)
           : [];
       } else {
-        await linkArtifactForSource(src);
-        if(src.artifact_id){
-          try{
-            tests=await getJson(`/api/v3/ingest/${encodeURIComponent(src.artifact_id)}/tests`);
-            channels=await getJson(`/api/v3/ingest/${encodeURIComponent(src.artifact_id)}/channels`);
-          }catch(err){
-            const msg=String(err?.message||err);
-            if(!/404|not ready|not found/i.test(msg)) throw err;
-            src.artifact_id="";
-            delete src.test_id;
-          }
-        }
-        if(!channels.length){
+        unlinkPermanentFileArtifact(src);
+        if(isOriginalFileSource(src)){
           const uh = (supportsHeaderUnitParsing(src.type) && src.units_in_headers) ? "&units_in_headers=true" : "";
           const ur = (supportsHeaderUnitParsing(src.type) && src.units_in_row) ? "&units_in_row=true" : "";
+          const extra = src.time_index_channel ? `&time_index_channel=${encodeURIComponent(src.time_index_channel)}` : "";
           tests = await getJson(`/api/file/tests?source_type=${encodeURIComponent(src.type)}&file_path=${encodeURIComponent(src.file_path||"")}${uh}${ur}`);
-          channels = await getJson(`/api/file/channels?source_type=${encodeURIComponent(src.type)}&file_path=${encodeURIComponent(src.file_path||"")}${uh}${ur}`);
+          channels = await getJson(`/api/file/channels?source_type=${encodeURIComponent(src.type)}&file_path=${encodeURIComponent(src.file_path||"")}${uh}${ur}${extra}`);
+        } else {
+          await linkArtifactForSource(src);
+          if(src.artifact_id && String(src.durability||"temporary")!=="permanent"){
+            try{
+              tests=await getJson(`/api/v3/ingest/${encodeURIComponent(src.artifact_id)}/tests`);
+              channels=await getJson(`/api/v3/ingest/${encodeURIComponent(src.artifact_id)}/channels`);
+            }catch(err){
+              const msg=String(err?.message||err);
+              if(!/404|not ready|not found/i.test(msg)) throw err;
+              src.artifact_id="";
+              delete src.test_id;
+              channels=[];
+            }
+          }
+          if(!channels.length){
+            const uh = (supportsHeaderUnitParsing(src.type) && src.units_in_headers) ? "&units_in_headers=true" : "";
+            const ur = (supportsHeaderUnitParsing(src.type) && src.units_in_row) ? "&units_in_row=true" : "";
+            const extra = src.time_index_channel ? `&time_index_channel=${encodeURIComponent(src.time_index_channel)}` : "";
+            tests = await getJson(`/api/file/tests?source_type=${encodeURIComponent(src.type)}&file_path=${encodeURIComponent(src.file_path||"")}${uh}${ur}`);
+            channels = await getJson(`/api/file/channels?source_type=${encodeURIComponent(src.type)}&file_path=${encodeURIComponent(src.file_path||"")}${uh}${ur}${extra}`);
+          }
         }
       }
       const packed = { tests, channels };
@@ -26061,6 +26237,7 @@
     }
 
     function renderSidebarExplorerLists(opts={}){
+      canonicalizeChannelIdSets();
       const o={
         sources:true,
         databases:true,
@@ -27169,12 +27346,11 @@
       if(isFileSource(src)){
         const candidates=(Array.isArray(src.time_index_candidates)?src.time_index_candidates:[]).slice();
         if(src.time_index_channel && !candidates.includes(src.time_index_channel)) candidates.unshift(src.time_index_channel);
-        const timeOptions=[`<option value="">(none / missing)</option>`].concat(
-          candidates.map((c)=>{
-            const sel=c===(src.time_index_channel||"")?" selected":"";
-            return `<option value="${escAttr(c)}"${sel}>${escAttr(c)}</option>`;
-          })
-        ).join("");
+        const selectedTime=src.time_index_channel||"";
+        const timeOptions=candidates.map((c)=>{
+          const sel=c===selectedTime?" selected":"";
+          return `<option value="${escAttr(c)}"${sel}>${escAttr(c)}</option>`;
+        }).join("");
         const indexRow=src.type==="tdms" ? "" : `
               <div class="rangeMetaRow">
                 <div class="rangeMetaCell">Index${src.needs_time_index?'<span class="reqMark" aria-hidden="true">*</span>':""}</div>
@@ -27182,18 +27358,8 @@
               </div>`;
         const unitsRow=supportsHeaderUnitParsing(src.type) ? `
               <div class="rangeMetaRow">
-                <div class="rangeMetaCell">Parse Units from Header</div>
-                <select id="m_edit_units" class="objPropControl">
-                  <option value="true" ${src.units_in_headers?"selected":""}>True</option>
-                  <option value="false" ${src.units_in_headers?"":"selected"}>False</option>
-                </select>
-              </div>
-              <div class="rangeMetaRow">
-                <div class="rangeMetaCell">Parse Units from Row</div>
-                <select id="m_edit_units_row" class="objPropControl">
-                  <option value="true" ${src.units_in_row?"selected":""}>True</option>
-                  <option value="false" ${src.units_in_row?"":"selected"}>False</option>
-                </select>
+                <div class="rangeMetaCell">Parse Units</div>
+                ${parseUnitsToggleHtml("m_edit_units", parseUnitsMode(src.units_in_headers, src.units_in_row))}
               </div>` : "";
         const propsSection=(indexRow || unitsRow) ? `
           <div class="rangeMetaSection">
@@ -27224,32 +27390,43 @@
           </div>`,{ ...WF_SOURCE_FORM, titleHtml:sourceTitleHtml },async()=>{
           src.name=(byId("m_edit_name").value||"").trim()||src.name;
           if(supportsHeaderUnitParsing(src.type)){
-            src.units_in_headers=String(byId("m_edit_units")?.value||"false")==="true";
-            src.units_in_row=String(byId("m_edit_units_row")?.value||"false")==="true";
+            const flags=parseUnitsFlags(readParseUnitsMode("m_edit_units"));
+            src.units_in_headers=flags.unitsInHeaders;
+            src.units_in_row=flags.unitsInRow;
           }
           if(src.type!=="tdms"){
             const timeSel=byId("m_edit_time");
             const nextTime=(timeSel?.value||"").trim();
-            src.time_index_channel=nextTime;
-            src.needs_time_index=!nextTime;
-            // Re-index if time index changed so Plot uses the new channel
-            if(src.file_path){
-              src.artifact_id="";
-              clearCatalogCache();
+            if(!nextTime){
+              setStatus("Select a Time Index Channel.", true);
+              return false;
             }
+            src.time_index_channel=nextTime;
+            src.needs_time_index=false;
             try{
               const probe=await probeDataFile(src.file_path, {
                 unitsInHeaders: !!src.units_in_headers,
                 unitsInRow: !!src.units_in_row,
-                timeIndexChannel: nextTime || null,
+                timeIndexChannel: nextTime,
               });
-              const fields=fileProbeFieldsFromProbe(probe, src.type, { timeIndexChannel: nextTime||null });
-              if(nextTime) fields.needsTimeIndex=false;
+              const fields=fileProbeFieldsFromProbe(probe, src.type, { timeIndexChannel: nextTime });
+              fields.needsTimeIndex=false;
               fields.needsUnits=await resolveNeedsUnitsFlag(probe, src.type, src.file_path, !!src.units_in_headers, !!src.units_in_row);
               applyProbeFieldsToSource(src, fields);
-              if(nextTime){ src.time_index_channel=nextTime; src.needs_time_index=false; }
-            }catch{
+              src.time_index_channel=nextTime;
+              src.needs_time_index=false;
+              if(src.file_path){
+                await attachArtifactToSource(src, src.type, src.file_path, {
+                  unitsInHeaders: !!src.units_in_headers,
+                  unitsInRow: !!src.units_in_row,
+                  timeIndexChannel: nextTime,
+                  force: true,
+                });
+              }
+            }catch(err){
               src.schema_ok=false;
+              setStatus(String(err?.message||err), true);
+              return false;
             }
           }
           const db=state.databases.find((d)=>d.sourceId===src.id);
@@ -27264,8 +27441,9 @@
           if(!path || detectFileTypeFromPath(path)!=="csv"){
             return { message: path ? "Preview is CSV-only." : "Select a CSV to preview." };
           }
-          const unitsInHeaders=String(byId("m_edit_units")?.value||"false")==="true";
-          const unitsInRow=String(byId("m_edit_units_row")?.value||"false")==="true";
+          const editFlags=parseUnitsFlags(readParseUnitsMode("m_edit_units"));
+          const unitsInHeaders=editFlags.unitsInHeaders;
+          const unitsInRow=editFlags.unitsInRow;
           const timeRaw=(byId("m_edit_time")?.value||"").trim();
           return {
             request:{
@@ -27279,10 +27457,9 @@
           };
         };
         const scheduleEditPreview=()=>scheduleCsvPreview("m_edit_preview", buildEditPreviewSpec);
-        ["m_edit_time","m_edit_units","m_edit_units_row"].forEach((id)=>{
-          const el=byId(id);
-          if(el) el.addEventListener("change", scheduleEditPreview);
-        });
+        const editTime=byId("m_edit_time");
+        if(editTime) editTime.addEventListener("change", scheduleEditPreview);
+        wireParseUnitsToggle("m_edit_units", scheduleEditPreview);
         scheduleEditPreview();
         // Refresh candidates from probe if empty
         if(src.type!=="tdms" && src.file_path && !candidates.length){
@@ -27292,9 +27469,7 @@
             const sel=byId("m_edit_time");
             if(!sel) return;
             const cur=src.time_index_channel||"";
-            sel.innerHTML=[`<option value="">(none / missing)</option>`].concat(
-              next.map((c)=>`<option value="${escAttr(c)}"${c===cur?" selected":""}>${escAttr(c)}</option>`)
-            ).join("");
+            sel.innerHTML=next.map((c)=>`<option value="${escAttr(c)}"${c===cur?" selected":""}>${escAttr(c)}</option>`).join("");
             const wrap=sel.closest(".novaSelect");
             if(wrap) syncNovaSelectBtn(wrap);
             scheduleEditPreview();
@@ -27373,7 +27548,7 @@
       return name;
     }
     function varLetters(n){ return Array.from({length:n}, (_,i)=>String.fromCharCode(65+i)); }
-    const FORMULA_FUNC_NAMES=["ABS","SQRT","POW","EXP","LOG","LOG10","SIN","COS","TAN","ASIN","ACOS","ATAN","ROUND","FLOOR","CEIL","MIN","MAX","CLAMP","BAND_PASS_FILTER","SMOOTH","ROLLING_MEAN","ROLLING_SUM","ROLLING_MIN","ROLLING_MAX","ROLLING_STD","RMS","PEAK","TRAPZ","RISE","FALL","SETTLING"];
+    const FORMULA_FUNC_NAMES=["ABS","SQRT","POW","EXP","LOG","LOG10","SIN","COS","TAN","ASIN","ACOS","ATAN","ROUND","FLOOR","CEIL","MIN","MAX","CLAMP","BAND_PASS_FILTER","SMOOTH","ROLLING_MEAN","ROLLING_SUM","ROLLING_MIN","ROLLING_MAX","ROLLING_STD","RMS","PEAK","TRAPZ","INTEGRAL","DIFF","DERIV","RISE","FALL","SETTLING"];
     function compileFormula(exprRaw, variableCount){
       let expr=String(exprRaw||"").trim().toUpperCase();
       if(expr.startsWith("=")) expr=expr.slice(1).trim();
@@ -27460,6 +27635,26 @@
         st.prev=v;
         return st.sum;
       };
+      helper.INTEGRAL=helper.TRAPZ;
+      helper.DIFF=(x, window)=>{
+        const ctx=helper.__ctx||{};
+        const key=`diff${helper.__diffCallIndex=(helper.__diffCallIndex||0)+1}`;
+        const w=window==null?11:Number(window);
+        if(ctx.scan){
+          if(!ctx.__diffCalls) ctx.__diffCalls={};
+          const slot=ctx.__diffCalls[key]||(ctx.__diffCalls[key]={xs:[], dts:[], window:w});
+          const v=Number(x);
+          slot.xs.push(Number.isFinite(v)?v:Number.NaN);
+          slot.dts.push(Math.max(0, Number(ctx.dt_s||0)));
+          slot.window=w;
+          return 0;
+        }
+        const arr=(ctx.__diffOut&&ctx.__diffOut[key])||[];
+        const idx=Number(ctx.rowIndex||0);
+        const val=arr[idx];
+        return Number.isFinite(val)?val:0;
+      };
+      helper.DERIV=helper.DIFF;
       const stepCall=(kind)=>(x, a, b)=>{
         const ctx=helper.__ctx||{};
         const key=`${kind}${helper.__stepCallIndex=(helper.__stepCallIndex||0)+1}`;
@@ -27499,6 +27694,7 @@
             helper.__bpCallIndex=0;
             helper.__rollCallIndex=0;
             helper.__stepCallIndex=0;
+            helper.__diffCallIndex=0;
             if(ctx && ctx.__resetPass){
               helper.__resetPass();
               ctx.__bpStates={};
@@ -27613,6 +27809,93 @@
         if(slot.kind==="rise") out[key]=riseSeries(slot.xs, slot.dts, slot.lo, slot.hi);
         else if(slot.kind==="fall") out[key]=fallSeries(slot.xs, slot.dts, slot.lo, slot.hi);
         else out[key]=settlingSeries(slot.xs, slot.dts, slot.band, slot.hold_s);
+      });
+      return out;
+    }
+    function finalizeDiffAnalysis(calls){
+      const invert3=(m)=>{
+        const a=m[0][0], b=m[0][1], c=m[0][2];
+        const d=m[1][0], e=m[1][1], f=m[1][2];
+        const g=m[2][0], h=m[2][1], i=m[2][2];
+        const det=a*(e*i-f*h)-b*(d*i-f*g)+c*(d*h-e*g);
+        if(!det) return null;
+        const s=1/det;
+        return [
+          [(e*i-f*h)*s, (c*h-b*i)*s, (b*f-c*e)*s],
+          [(f*g-d*i)*s, (a*i-c*g)*s, (c*d-a*f)*s],
+          [(d*h-e*g)*s, (b*g-a*h)*s, (a*e-b*d)*s],
+        ];
+      };
+      const backward=(xs, dts)=>{
+        const n=xs.length, out=Array(n).fill(0);
+        let prev=Number.NaN, last=0;
+        for(let i=0;i<n;i+=1){
+          const x=xs[i], dt=dts[i]||0;
+          if(!Number.isFinite(x)){ out[i]=last; continue; }
+          last=(Number.isFinite(prev)&&dt>0)?(x-prev)/dt:0;
+          out[i]=last;
+          prev=x;
+        }
+        return out;
+      };
+      const savgol=(xs, dts, window)=>{
+        const n=xs.length;
+        if(!n) return [];
+        let w=Math.max(1, Math.round(Number(window)||1));
+        if(w<=1) return backward(xs, dts);
+        if(w%2===0) w+=1;
+        if(n<3) return backward(xs, dts);
+        const limit=n%2===1?n:n-1;
+        w=Math.min(w, Math.max(3, limit));
+        if(w%2===0) w-=1;
+        w=Math.max(3, w);
+        const finiteDt=(dts||[]).filter((d)=>Number.isFinite(d)&&d>0);
+        const dt=finiteDt.length?finiteDt.slice().sort((a,b)=>a-b)[Math.floor(finiteDt.length/2)]:0;
+        if(!(dt>0)) return backward(xs, dts);
+        const ys=xs.map((x)=>Number.isFinite(x)?x:Number.NaN);
+        const good=[];
+        ys.forEach((v,i)=>{ if(Number.isFinite(v)) good.push([i,v]); });
+        if(!good.length) return Array(n).fill(0);
+        if(good.length<n){
+          for(let i=0;i<n;i+=1){
+            if(Number.isFinite(ys[i])) continue;
+            let lo=null, hi=null;
+            for(let j=good.length-1;j>=0;j-=1){ if(good[j][0]<i){ lo=good[j]; break; } }
+            for(let j=0;j<good.length;j+=1){ if(good[j][0]>i){ hi=good[j]; break; } }
+            if(lo&&hi&&hi[0]!==lo[0]) ys[i]=lo[1]+(hi[1]-lo[1])*((i-lo[0])/(hi[0]-lo[0]));
+            else ys[i]=lo?lo[1]:(hi?hi[1]:0);
+          }
+        }
+        const half=(w-1)/2;
+        const ATA=[[0,0,0],[0,0,0],[0,0,0]];
+        const AT=[[],[],[]];
+        for(let k=-half;k<=half;k+=1){
+          const row=[1, k, k*k];
+          for(let r=0;r<3;r+=1){
+            AT[r].push(row[r]);
+            for(let c=0;c<3;c+=1) ATA[r][c]+=row[r]*row[c];
+          }
+        }
+        const inv=invert3(ATA);
+        if(!inv) return backward(xs, dts);
+        const kernel=[];
+        for(let j=0;j<w;j+=1){
+          let s=0;
+          for(let r=0;r<3;r+=1) s+=inv[1][r]*AT[r][j];
+          kernel.push(s/dt);
+        }
+        const padded=Array(half).fill(ys[0]).concat(ys, Array(half).fill(ys[n-1]));
+        const out=Array(n);
+        for(let i=0;i<n;i+=1){
+          let s=0;
+          for(let k=0;k<w;k+=1) s+=kernel[k]*padded[i+k];
+          out[i]=Number.isFinite(s)?s:0;
+        }
+        return out;
+      };
+      const out={};
+      Object.entries(calls||{}).forEach(([key, slot])=>{
+        out[key]=savgol(slot.xs||[], slot.dts||[], slot.window);
       });
       return out;
     }
@@ -28126,8 +28409,8 @@
         .sort((a,b)=>String(a.primary).localeCompare(String(b.primary)));
 
       const renderAllTransfer = ()=>{
-        renderTransferList("aam_avail", allRows, availActive, "avail");
-        renderTransferList("aam_sel", selectedRows(), selActive, "sel");
+        renderTransferList("aam_avail", filterChannelTransferRows(allRows, byId("aam_avail_search")?.value), availActive, "avail");
+        renderTransferList("aam_sel", filterChannelTransferRows(selectedRows(), byId("aam_sel_search")?.value), selActive, "sel");
         const btnR = byId("aam_to_sel");
         const btnL = byId("aam_to_avail");
         if(btnR) btnR.disabled = availActive.size===0;
@@ -28186,12 +28469,20 @@
         <div class="modalBodyPad">
           ${sourceSelectHtml}
           <div class="channelTransferGrid">
-            <div class="scalePickerCol"><label>Available</label><div class="modalList" id="aam_avail"></div></div>
+            <div class="scalePickerCol">
+              <label>Available</label>
+              <input id="aam_avail_search" class="searchInput" type="text" placeholder="Search..." spellcheck="false" />
+              <div class="modalList" id="aam_avail"></div>
+            </div>
             <div class="channelTransferBtns">
               <button id="aam_to_sel" type="button">→</button>
               <button id="aam_to_avail" type="button">←</button>
             </div>
-            <div class="scalePickerCol"><label>Selected</label><div class="modalList" id="aam_sel"></div></div>
+            <div class="scalePickerCol">
+              <label>Selected</label>
+              <input id="aam_sel_search" class="searchInput" type="text" placeholder="Search..." spellcheck="false" />
+              <div class="modalList" id="aam_sel"></div>
+            </div>
           </div>
         </div>
         <div class="modalActions modalActionsIconOnly">
@@ -28249,6 +28540,10 @@
           await loadActiveSourceChannels();
         };
       }
+      ["aam_avail_search","aam_sel_search"].forEach((id)=>{
+        const el=byId(id);
+        if(el) el.addEventListener("input", ()=>renderAllTransfer());
+      });
       byId("aam_to_sel").onclick=()=>{
         const moveIds=singlePick ? [[...availActive][0]].filter(Boolean) : [...availActive];
         if(singlePick) selected.clear();
@@ -28433,14 +28728,18 @@
       titleHtml=null,
       modalTitle=null,
       external=false,
+      sourceIds=null,
     }={}){
       const useExternal=Boolean(external || typeof onApply==="function" || selectedSet instanceof Set);
-      if(!selectedSourceIds.size || !effectiveSelectedSourceIds().length){
+      const pickerSourceIds=expandIngestionSourceIds(
+        Array.isArray(sourceIds) && sourceIds.length ? sourceIds : effectiveSelectedSourceIds()
+      );
+      if(!pickerSourceIds.length){
         setStatus("Select at least one source first.", true);
         return;
       }
       // Catalog stubs only — do not index every selected file up front.
-      const sourceOptions=channelPickerSourceOptions();
+      const sourceOptions=channelPickerSourceOptions(pickerSourceIds);
       if(!sourceOptions.length){
         setStatus("Select at least one source first.", true);
         return;
@@ -28449,8 +28748,8 @@
       let activeSourceId=defaultChannelPickerSourceId(sourceOptions);
       const rowCache=new Map();
       const initialSelected=useExternal
-        ? [...(selectedSet instanceof Set ? selectedSet : [])].map((id)=>channelKeyFromId(id)||String(id||"").trim()).filter(Boolean)
-        : [...addedChannelIds];
+        ? [...migrateChannelKeySet(selectedSet instanceof Set ? selectedSet : [])]
+        : [...migrateChannelKeySet(addedChannelIds)];
       initialSelected.forEach((key)=>{
         if(useExternal){
           rowCache.set(key, { id:key, primary:channelKeyFromId(key)||key, sourceLabel:"", meta:"" });
@@ -28556,8 +28855,8 @@
         });
 
       const renderAllTransfer = ()=>{
-        renderTransferList("cm_avail", allRows, availActive, "avail");
-        renderTransferList("cm_sel", selectedRows(), selActive, "sel");
+        renderTransferList("cm_avail", filterChannelTransferRows(allRows, byId("cm_avail_search")?.value), availActive, "avail");
+        renderTransferList("cm_sel", filterChannelTransferRows(selectedRows(), byId("cm_sel_search")?.value), selActive, "sel");
         const btnR = byId("cm_to_sel");
         const btnL = byId("cm_to_avail");
         if(btnR) btnR.disabled = availActive.size===0;
@@ -28569,7 +28868,7 @@
         if(!opt){ allRows=[]; renderAllTransfer(); return; }
         const src=state.sources.find((s)=>s.id===opt.sourceId);
         try{
-          if(isFileSource(src)) await ensureFileSourceIndexed(src);
+          if(isFileSource(src) && !useExternal) await ensureFileSourceIndexed(src);
           // Refresh db id after catalog/ingest in case it was created lazily
           const db=isFileSource(src)
             ? (state.databases.find((d)=>d.sourceId===src.id) || ensureFileSourceCatalog(src))
@@ -28604,12 +28903,20 @@
         <div class="modalBodyPad">
           ${sourceSelectHtml}
           <div class="channelTransferGrid">
-            <div class="scalePickerCol"><label>Available</label><div class="modalList" id="cm_avail"></div></div>
+            <div class="scalePickerCol">
+              <label>Available</label>
+              <input id="cm_avail_search" class="searchInput" type="text" placeholder="Search..." spellcheck="false" />
+              <div class="modalList" id="cm_avail"></div>
+            </div>
             <div class="channelTransferBtns">
               <button id="cm_to_sel" type="button">→</button>
               <button id="cm_to_avail" type="button">←</button>
             </div>
-            <div class="scalePickerCol"><label>Selected</label><div class="modalList" id="cm_sel"></div></div>
+            <div class="scalePickerCol">
+              <label>Selected</label>
+              <input id="cm_sel_search" class="searchInput" type="text" placeholder="Search..." spellcheck="false" />
+              <div class="modalList" id="cm_sel"></div>
+            </div>
           </div>
         </div>
         <div class="modalActions modalActionsIconOnly">
@@ -28627,8 +28934,9 @@
         }
         const next=new Set();
         selected.forEach((id)=>{
-          if(isChannelCollapsedUnderListedAlias(id)) return;
-          next.add(id);
+          const key=toChannelListKey(id);
+          if(!key || isChannelCollapsedUnderListedAlias(key)) return;
+          next.add(key);
         });
         addedChannelIds.forEach((k)=>{ if(isCalculatedChannelKey(k) || isAliasChannelKey(k)) next.add(k); });
         addedChannelIds = next;
@@ -28660,15 +28968,22 @@
           await loadActiveSourceChannels();
         };
       }
+      ["cm_avail_search","cm_sel_search"].forEach((id)=>{
+        const el=byId(id);
+        if(el) el.addEventListener("input", ()=>renderAllTransfer());
+      });
 
       byId("cm_to_sel").onclick=()=>{
         const toMove=[...availActive];
         const skipped=[];
         toMove.forEach((id)=>{
-          if(!useExternal && isChannelCollapsedUnderListedAlias(id)){ skipped.push(id); return; }
-          selected.add(id);
-          const name=channelKeyFromId(id);
-          if(name && name!==id) selected.delete(name);
+          const name=toChannelListKey(id);
+          if(!name) return;
+          if(!useExternal && isChannelCollapsedUnderListedAlias(name)){ skipped.push(id); return; }
+          [...selected].forEach((k)=>{ if(toChannelListKey(k)===name) selected.delete(k); });
+          selected.add(name);
+          const row=rowCache.get(id);
+          if(row) rowCache.set(name, { ...row, id:name, primary:name, sourceLabel:"" });
         });
         availActive.clear();
         renderAllTransfer();
@@ -28715,7 +29030,7 @@
         const ref=scopedChannelRef(key);
         const name=ref.name;
         if(!name || calcNames.has(name)) return;
-        if(ref.dbId && ref.dbId!==dbId) return;
+        if(ref.dbId && isKnownChannelDbId(ref.dbId) && ref.dbId!==dbId) return;
         const alias=findAliasByKey(name);
         if(alias){
           aliasMemberNames(alias).forEach((member)=>{
@@ -28892,8 +29207,8 @@
               });
             });
             const sortedTimes=[...byTime.keys()].sort((a,b)=>(byTime.get(a).ts||0)-(byTime.get(b).ts||0));
-            const needsStep=/\b(RISE|FALL|SETTLING)\b/.test(String(calc.formula||"").toUpperCase());
-            const runPass=(scan, stepCalls, stepOut, resetPass)=>{
+            const needsScan=/\b(RISE|FALL|SETTLING|DIFF|DERIV)\b/.test(String(calc.formula||"").toUpperCase());
+            const runPass=(scan, extras, resetPass)=>{
               let prevMs=null;
               let rowIndex=0;
               const produced=[];
@@ -28903,8 +29218,10 @@
                 rowIndex:0,
                 __bpStates:{},
                 __rollStates:{},
-                __stepCalls:stepCalls||{},
-                __stepOut:stepOut||{},
+                __stepCalls:extras.stepCalls||{},
+                __stepOut:extras.stepOut||{},
+                __diffCalls:extras.diffCalls||{},
+                __diffOut:extras.diffOut||{},
                 __resetPass:resetPass===true,
               };
               for(const t of sortedTimes){
@@ -28925,13 +29242,18 @@
               return produced;
             };
             let produced;
-            if(needsStep){
+            if(needsScan){
               const stepCalls={};
-              runPass(true, stepCalls, {}, true);
-              const stepOut=finalizeStepAnalysis(stepCalls);
-              produced=runPass(false, stepCalls, stepOut, true);
+              const diffCalls={};
+              runPass(true, { stepCalls, diffCalls }, true);
+              produced=runPass(false, {
+                stepCalls,
+                stepOut:finalizeStepAnalysis(stepCalls),
+                diffCalls,
+                diffOut:finalizeDiffAnalysis(diffCalls),
+              }, true);
             }else{
-              produced=runPass(false, {}, {}, false);
+              produced=runPass(false, {}, false);
             }
             for(const item of produced){
               const slot=item.slot;
@@ -28966,6 +29288,7 @@
       renderMetadata(allMetadata);
     }
     async function loadTimeseries(){
+      canonicalizeChannelIdSets();
       if(loadInProgress){ setStatus("Load already in progress...", true); return; }
       if(!selectedSourceIds.size || !effectiveSelectedSourceIds().length){
         setStatus("Select at least one source in Sources before plotting.", true);

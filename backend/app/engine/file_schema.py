@@ -14,14 +14,19 @@ from ..services.file_sources import (
     _h5_datasets,
     _h5_frame,
     _parquet_table,
+    _strip_csv_columns,
     _tabular_frame_from_arrow,
     detect_source_type,
+    infer_time_column,
+    resolve_column_name,
     resolve_time_column_name,
+    samples_from_frame,
+    usable_csv_columns,
 )
 
 _FORMAT_SUMMARIES = {
     "csv": (
-        "CSV: header row required; one time column (e.g. time_s, timestamp_utc, TIME); "
+        "CSV: header row required; one time column (inferred or chosen as Time Index Channel); "
         "one or more numeric channel columns. Optional units in headers: THRUST (N), P[psi]."
     ),
     "parquet": (
@@ -82,30 +87,38 @@ def _validate_csv(
     except Exception as exc:
         return _result("csv", valid=False, errors=[f"Cannot read CSV header: {exc}"])
 
-    columns = [str(c).strip() for c in header.columns]
+    columns = usable_csv_columns([str(c) for c in header.columns])
     if not columns:
         return _result("csv", valid=False, errors=["CSV file has no header columns."])
 
-    time_col = resolve_time_column_name(columns, time_index_channel)
+    if time_index_channel and str(time_index_channel).strip() and not resolve_column_name(columns, time_index_channel):
+        return _result("csv", valid=False, errors=[f"CSV time column '{time_index_channel}' was not found."])
+
+    try:
+        sample_df = pd.read_csv(file_path, nrows=50, skiprows=[1] if units_in_row else None)
+        sample_df = _strip_csv_columns(sample_df)
+        samples = samples_from_frame(sample_df)
+    except Exception:
+        samples = {}
+    time_col = infer_time_column(columns, samples, explicit=time_index_channel)
     if not time_col:
-        names = ", ".join(DEFAULT_TIME_COLUMN_NAMES)
         return _result(
             "csv",
             valid=False,
-            errors=[f"Missing time column. Use one of: {names}, or set time_index_channel."],
+            errors=["Missing time column. Pick a Time Index Channel from the file headers."],
         )
 
     try:
         df, _ = _csv_frame(
             file_path,
             units_in_headers=units_in_headers,
-            time_col=time_index_channel,
+            time_col=time_col,
             units_in_row=units_in_row,
         )
     except Exception as exc:
         return _result("csv", valid=False, errors=[str(exc)])
 
-    time_col = resolve_time_column_name(list(df.columns), time_index_channel)
+    time_col = infer_time_column(list(df.columns), samples_from_frame(df), explicit=time_col)
     channel_cols = [
         c for c in df.columns if c not in {"__time__", time_col} and pd.api.types.is_numeric_dtype(df[c])
     ]

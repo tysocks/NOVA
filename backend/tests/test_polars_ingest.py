@@ -178,6 +178,54 @@ def test_parquet_subsecond_relative_time_stays_distinct(monkeypatch, tmp_path: P
     assert abs((max(xs) - min(xs)) - 500.0) < 1.0
 
 
+def test_normalize_csv_polars_drops_trailing_empty_columns(tmp_path: Path):
+    csv_path = tmp_path / "trailing.csv"
+    csv_path.write_text(
+        "Time(s),Time Cal (s),Load Cell 1(N),pTap 1(psi),, \n"
+        "0.215,0,53.2587,13.4885,,\n"
+        "0.225,0.01,53.2587,13.4885,,\n",
+        encoding="utf-8",
+    )
+    df, _units, time_col, _t0 = normalize_csv_polars(str(csv_path))
+    assert time_col == "Time(s)"
+    assert "" not in df.columns
+    assert "Load Cell 1(N)" in df.columns
+    assert df.height == 2
+
+
+def test_polars_csv_ingest_trailing_empty_columns(monkeypatch, tmp_path: Path):
+    _patch_sessions_and_catalog(monkeypatch, tmp_path)
+    csv_path = tmp_path / "zerox.csv"
+    csv_path.write_text(
+        "Time(s),Time Cal (s),Load Cell 1(N),Prop Loss (kg),Load Cell Calibrated (N),pTap 1(psi),, \n"
+        "0.215,0,53.2587,0,53.2587,13.4885,,\n"
+        "0.225,0.01,53.2587,0.0123,53.379363,13.4885,,\n",
+        encoding="utf-8",
+    )
+    manifest = run_ingest("csv", str(csv_path))
+    assert manifest["status"] == "ready"
+    names = {c["channel_name"] for c in manifest["channels"]}
+    assert "Time(s)" not in names
+    assert "" not in names
+    assert "Load Cell 1(N)" in names
+    assert "pTap 1(psi)" in names
+
+
+def test_normalize_csv_polars_infers_t_and_explicit_sample(tmp_path: Path):
+    t_path = tmp_path / "t.csv"
+    t_path.write_text("t,P\n0.0,1.0\n0.1,2.0\n", encoding="utf-8")
+    df, _units, time_col, _t0 = normalize_csv_polars(str(t_path))
+    assert time_col == "t"
+    assert df.height == 2
+
+    sample_path = tmp_path / "sample.csv"
+    sample_path.write_text("time_s,sample,P\n0.0,10.0,1.0\n0.1,10.1,2.0\n", encoding="utf-8")
+    df2, _units2, sample_col, _t02 = normalize_csv_polars(str(sample_path), time_col="sample")
+    assert sample_col == "sample"
+    assert "time_s" in df2.columns
+    assert "P" in df2.columns
+
+
 def test_gfssp_csv_units_in_row_ingest(monkeypatch, tmp_path: Path):
     _patch_sessions_and_catalog(monkeypatch, tmp_path)
     csv_path = tmp_path / "inputFN.CSV"

@@ -170,7 +170,7 @@ class _RollingWindowState:
 
 
 class _TrapzState:
-    """Cumulative trapezoidal integral for TRAPZ()."""
+    """Cumulative trapezoidal integral for TRAPZ() / INTEGRAL()."""
 
     def __init__(self) -> None:
         self.states: dict[str, dict[str, float]] = {}
@@ -183,6 +183,114 @@ class _TrapzState:
             st["sum"] += (st["prev_x"] + float(x)) * 0.5 * dt_s
         st["prev_x"] = float(x)
         return st["sum"]
+
+
+class _DiffState:
+    """Backward difference dA/dt (units per second) for DIFF(A, 1)."""
+
+    def __init__(self) -> None:
+        self.states: dict[str, dict[str, float]] = {}
+
+    def differentiate(self, x: float, dt_s: float, key: str) -> float:
+        st = self.states.setdefault(key, {"prev_x": float("nan")})
+        if not math.isfinite(x):
+            return float("nan")
+        prev = st["prev_x"]
+        st["prev_x"] = float(x)
+        if not math.isfinite(prev) or dt_s <= 0:
+            return 0.0
+        return (float(x) - prev) / dt_s
+
+
+DEFAULT_DIFF_WINDOW = 11
+
+
+def _odd_diff_window(window: float | int, n: int) -> int:
+    w = max(1, int(round(float(window))))
+    if w <= 1:
+        return 1
+    if w % 2 == 0:
+        w += 1
+    if n < 3:
+        return 1
+    limit = n if n % 2 == 1 else n - 1
+    w = min(w, max(3, limit))
+    if w % 2 == 0:
+        w -= 1
+    return max(3, w)
+
+
+def backward_diff_series(xs: list[float], dts: list[float]) -> list[float]:
+    out = [0.0] * len(xs)
+    prev = float("nan")
+    last = 0.0
+    for i, x in enumerate(xs):
+        dt = dts[i] if i < len(dts) else 0.0
+        if not math.isfinite(x):
+            out[i] = last
+            continue
+        if math.isfinite(prev) and dt > 0:
+            last = (float(x) - prev) / dt
+        else:
+            last = 0.0
+        out[i] = last
+        prev = float(x)
+    return out
+
+
+def savgol_diff_series(xs: list[float], dts: list[float], window: float | int = DEFAULT_DIFF_WINDOW) -> list[float]:
+    """Savitzky–Golay first derivative (poly=2) versus time, units per second."""
+    n = len(xs)
+    if n == 0:
+        return []
+    w = _odd_diff_window(window, n)
+    if w <= 1:
+        return backward_diff_series(xs, dts)
+    ys = np.array([float(x) if math.isfinite(x) else np.nan for x in xs], dtype=float)
+    good = np.isfinite(ys)
+    if not good.any():
+        return [0.0] * n
+    if not good.all():
+        idx = np.arange(n, dtype=float)
+        ys = np.interp(idx, idx[good], ys[good])
+    dt_arr = np.array([float(d) if math.isfinite(d) and d > 0 else np.nan for d in dts], dtype=float)
+    finite_dt = dt_arr[np.isfinite(dt_arr)]
+    dt = float(np.median(finite_dt)) if finite_dt.size else 0.0
+    if dt <= 0:
+        return backward_diff_series(xs, dts)
+    half = w // 2
+    x = np.arange(-half, half + 1, dtype=float)
+    vandermonde = np.vander(x, 3, increasing=True)
+    kernel = np.linalg.pinv(vandermonde)[1] / dt
+    padded = np.pad(ys, half, mode="edge")
+    out = np.convolve(padded, kernel[::-1], mode="valid")
+    return [float(v) if math.isfinite(v) else 0.0 for v in out]
+
+
+class _DiffAnalysisState:
+    """Scan-then-apply state for DIFF() / DERIV()."""
+
+    def __init__(self) -> None:
+        self.calls: dict[str, dict[str, Any]] = {}
+        self.out: dict[str, list[float]] = {}
+
+    def record(self, key: str, x: float, dt_s: float, window: float) -> None:
+        slot = self.calls.setdefault(key, {"xs": [], "dts": [], "window": window})
+        slot["xs"].append(float(x) if math.isfinite(x) else float("nan"))
+        slot["dts"].append(max(0.0, float(dt_s) if math.isfinite(dt_s) else 0.0))
+        slot["window"] = window
+
+    def finalize(self) -> None:
+        self.out = {}
+        for key, slot in self.calls.items():
+            self.out[key] = savgol_diff_series(slot["xs"], slot["dts"], slot["window"])
+
+    def result(self, key: str, index: int) -> float:
+        arr = self.out.get(key) or []
+        if 0 <= index < len(arr):
+            val = arr[index]
+            return float(val) if math.isfinite(val) else 0.0
+        return 0.0
 
 
 def _finite_minmax(xs: list[float]) -> tuple[float, float] | None:
@@ -417,6 +525,8 @@ class _FormulaEvaluator:
     }
 
     STEP_FUNCS = ("RISE", "FALL", "SETTLING")
+    DIFF_FUNCS = ("DIFF", "DERIV")
+    SCAN_FUNCS = STEP_FUNCS + DIFF_FUNCS
 
     def __init__(
         self,
@@ -425,13 +535,17 @@ class _FormulaEvaluator:
         band_pass: _BandPassState,
         rolling: _RollingWindowState,
         trapz: _TrapzState,
+        diff: _DiffState,
         step: _StepAnalysisState | None = None,
+        diff_scan: _DiffAnalysisState | None = None,
         scan: bool = False,
     ) -> None:
         self.band_pass = band_pass
         self.rolling = rolling
         self.trapz = trapz
+        self.diff = diff
         self.step = step
+        self.diff_scan = diff_scan
         self.scan = scan
         self.vars = [chr(ord("A") + i) for i in range(var_count)]
         cleaned = expr.strip()
@@ -439,7 +553,10 @@ class _FormulaEvaluator:
             cleaned = cleaned[1:].strip()
         cleaned = cleaned.upper()
         cleaned = re.sub(r"\bBAND_PASS_FILTER\b", "band_pass_filter", cleaned)
+        cleaned = re.sub(r"\bINTEGRAL\b", "trapz", cleaned)
         cleaned = re.sub(r"\bTRAPZ\b", "trapz", cleaned)
+        cleaned = re.sub(r"\bDERIV\b", "diff", cleaned)
+        cleaned = re.sub(r"\bDIFF\b", "diff", cleaned)
         cleaned = re.sub(r"\bSETTLING\b", "settling", cleaned)
         cleaned = re.sub(r"\bRISE\b", "rise", cleaned)
         cleaned = re.sub(r"\bFALL\b", "fall", cleaned)
@@ -465,6 +582,17 @@ class _FormulaEvaluator:
         def trapz(x: float) -> float:
             call_i[0] += 1
             return self.trapz.integrate(float(x), dt_s, f"trapz{call_i[0]}")
+
+        def diff(x: float, window: float | None = None) -> float:
+            call_i[0] += 1
+            key = f"diff{call_i[0]}"
+            w = DEFAULT_DIFF_WINDOW if window is None else float(window)
+            if self.scan and self.diff_scan is not None:
+                self.diff_scan.record(key, float(x), dt_s, w)
+                return 0.0
+            if self.diff_scan is not None:
+                return self.diff_scan.result(key, bp_index)
+            return self.diff.differentiate(float(x), dt_s, key)
 
         def _step_fn(kind: str):
             def fn(
@@ -502,6 +630,7 @@ class _FormulaEvaluator:
             env[f"__{name.lower()}__"] = fn
         env["band_pass_filter"] = band_pass_filter
         env["trapz"] = trapz
+        env["diff"] = diff
         env["rise"] = _step_fn("rise")
         env["fall"] = _step_fn("fall")
         env["settling"] = _step_fn("settling")
@@ -540,10 +669,15 @@ def _eval_formula(base: list[TimeSeriesPoint], spec: CalculatedChannelSpec) -> l
                 slot["ts"] = ts
 
     formula_u = str(spec.formula or "").upper()
-    needs_step = any(re.search(rf"\b{name}\b", formula_u) for name in _FormulaEvaluator.STEP_FUNCS)
+    needs_scan = any(re.search(rf"\b{name}\b", formula_u) for name in _FormulaEvaluator.SCAN_FUNCS)
     ordered_keys = sorted(by_time.keys(), key=lambda k: by_time[k]["ts"])
 
-    def _make_evaluator(*, scan: bool, step: _StepAnalysisState | None) -> _FormulaEvaluator:
+    def _make_evaluator(
+        *,
+        scan: bool,
+        step: _StepAnalysisState | None,
+        diff_scan: _DiffAnalysisState | None,
+    ) -> _FormulaEvaluator:
         try:
             return _FormulaEvaluator(
                 spec.formula,
@@ -551,7 +685,9 @@ def _eval_formula(base: list[TimeSeriesPoint], spec: CalculatedChannelSpec) -> l
                 _BandPassState(),
                 _RollingWindowState(),
                 _TrapzState(),
+                _DiffState(),
                 step=step,
+                diff_scan=diff_scan,
                 scan=scan,
             )
         except Exception as exc:
@@ -585,12 +721,14 @@ def _eval_formula(base: list[TimeSeriesPoint], spec: CalculatedChannelSpec) -> l
             )
         return out
 
-    if needs_step:
+    if needs_scan:
         step = _StepAnalysisState()
-        _run(_make_evaluator(scan=True, step=step))
+        diff_scan = _DiffAnalysisState()
+        _run(_make_evaluator(scan=True, step=step, diff_scan=diff_scan))
         step.finalize()
-        return _run(_make_evaluator(scan=False, step=step))
-    return _run(_make_evaluator(scan=False, step=None))
+        diff_scan.finalize()
+        return _run(_make_evaluator(scan=False, step=step, diff_scan=diff_scan))
+    return _run(_make_evaluator(scan=False, step=None, diff_scan=None))
 
 
 def apply_calculated_channels(

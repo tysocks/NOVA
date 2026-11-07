@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import logging
+import re
 import warnings
 from datetime import datetime, timezone
 from pathlib import Path
@@ -24,25 +25,127 @@ DEFAULT_TIME_COLUMN_NAMES = (
     "seconds",
     "SEC",
 )
+_EXACT_TIME_NAME_KEYS = frozenset(
+    {
+        "t",
+        "elapsed",
+        "elapsed s",
+        "elapsed_s",
+        "sample",
+        "samples",
+        "sample time",
+        "sample_time",
+        "rel time",
+        "rel_time",
+    }
+)
+_TIME_NAME_TOKENS = frozenset(
+    {"t", "time", "elapsed", "seconds", "sec", "timestamp", "datetime", "sample", "samples"}
+)
 _EMPTY_UNIT_TOKENS = {"", "-", "—", "na", "n/a", "none", "null", "nan"}
 FILE_SOURCE_TYPES = frozenset({"csv", "h5", "tdms", "parquet", "arrow"})
+_INFER_SAMPLE_ROWS = 50
+
+
+def resolve_column_name(columns: list[str], name: str | None) -> str | None:
+    """Resolve an explicit column name (case-insensitive). No whitelist fallback."""
+    if not name or not str(name).strip():
+        return None
+    text = str(name).strip()
+    usable = [str(c) for c in columns if str(c) and str(c) != "__time__"]
+    if text in usable:
+        return text
+    lowered = {c.lower(): c for c in usable}
+    return lowered.get(text.lower())
 
 
 def resolve_time_column_name(columns: list[str], time_col: str | None = None) -> str | None:
-    """Return the column used as the shared time index, if present."""
+    """Return a whitelist time column, or an explicit name if it exists."""
     if time_col:
-        if time_col in columns:
-            return time_col
-        lowered = {c.lower(): c for c in columns}
-        if time_col.lower() in lowered:
-            return lowered[time_col.lower()]
-    lowered = {c.lower(): c for c in columns}
+        return resolve_column_name(columns, time_col)
+    usable = [str(c) for c in columns if str(c) and str(c) != "__time__"]
+    lowered = {c.lower(): c for c in usable}
     for name in DEFAULT_TIME_COLUMN_NAMES:
-        if name in columns:
+        if name in usable:
             return name
         if name.lower() in lowered:
             return lowered[name.lower()]
     return None
+
+
+def _normalize_time_name_key(name: str) -> str:
+    base, _unit = _split_name_unit(name)
+    raw = (base or name or "").strip().lower()
+    return re.sub(r"[^a-z0-9]+", " ", raw).strip()
+
+
+def _name_looks_like_time(name: str) -> bool:
+    key = _normalize_time_name_key(name)
+    if not key:
+        return False
+    compact = key.replace(" ", "_")
+    if key in _EXACT_TIME_NAME_KEYS or compact in _EXACT_TIME_NAME_KEYS:
+        return True
+    return any(tok in _TIME_NAME_TOKENS for tok in key.split())
+
+
+def _series_looks_like_datetime(series: pd.Series) -> bool:
+    if series is None or series.empty:
+        return False
+    if pd.api.types.is_numeric_dtype(series):
+        return False
+    raw = series.dropna()
+    if raw.empty:
+        return False
+    parsed = pd.to_datetime(raw, utc=True, errors="coerce", format="mixed")
+    return float(parsed.notna().mean()) >= 0.8
+
+
+def _series_looks_monotonic_numeric(series: pd.Series) -> bool:
+    if series is None or series.empty:
+        return False
+    vals = pd.to_numeric(series, errors="coerce").dropna()
+    if len(vals) < 2:
+        return False
+    diffs = vals.diff().iloc[1:]
+    if float((diffs >= 0).mean()) < 0.9:
+        return False
+    return float(vals.iloc[-1] - vals.iloc[0]) > 0
+
+
+def samples_from_frame(df: pd.DataFrame, n: int = _INFER_SAMPLE_ROWS) -> dict[str, list]:
+    head = df.head(n)
+    return {str(c): head[c].tolist() for c in head.columns}
+
+
+def infer_time_column(
+    columns: list[str],
+    samples_by_column: dict[str, list] | None = None,
+    *,
+    explicit: str | None = None,
+) -> str | None:
+    """Pick a time column: explicit, whitelist, name tokens, then sample values."""
+    usable = [str(c) for c in columns if str(c) and str(c) != "__time__"]
+    if explicit and str(explicit).strip():
+        return resolve_column_name(usable, explicit)
+    listed = resolve_time_column_name(usable, None)
+    if listed:
+        return listed
+    for col in usable:
+        if _name_looks_like_time(col):
+            return col
+    samples = samples_by_column or {}
+    datetime_hit: str | None = None
+    mono_hit: str | None = None
+    for col in usable:
+        series = pd.Series(samples.get(col, []))
+        if _series_looks_like_datetime(series):
+            if datetime_hit is None:
+                datetime_hit = col
+        elif _series_looks_monotonic_numeric(series):
+            if mono_hit is None:
+                mono_hit = col
+    return datetime_hit or mono_hit
 
 
 def detect_source_type(file_path: str) -> str:
@@ -120,8 +223,62 @@ def csv_units_from_row(file_path: str, columns: list[str]) -> dict[str, str]:
     return out
 
 
+def is_unused_csv_header(name: str | None) -> bool:
+    """True for blank or pandas Unnamed:* leftover columns (trailing commas)."""
+    text = str(name or "").strip()
+    if not text:
+        return True
+    return text.lower().startswith("unnamed:")
+
+
+def csv_header_names(file_path: str) -> list[str]:
+    with Path(file_path).open(newline="", encoding="utf-8", errors="replace") as fh:
+        row = next(csv.reader(fh), [])
+    return [str(c).strip() for c in row]
+
+
+def csv_header_keep(columns: list[str]) -> tuple[list[int], list[str]]:
+    """Return (indices, unique names) after dropping unused/empty headers."""
+    keep: list[int] = []
+    names: list[str] = []
+    seen: dict[str, int] = {}
+    for idx, raw in enumerate(columns):
+        name = str(raw or "").strip()
+        if is_unused_csv_header(name):
+            continue
+        if name in seen:
+            seen[name] += 1
+            name = f"{name}_{seen[name]}"
+        else:
+            seen[name] = 0
+        keep.append(idx)
+        names.append(name)
+    return keep, names
+
+
+def usable_csv_columns(columns: list[str]) -> list[str]:
+    _keep, names = csv_header_keep(columns)
+    return names
+
+
 def _strip_csv_columns(df: pd.DataFrame) -> pd.DataFrame:
-    rename = {c: str(c).strip() for c in df.columns if str(c).strip() != str(c)}
+    mapping: dict[object, str] = {}
+    drop: list[object] = []
+    seen: dict[str, int] = {}
+    for col in df.columns:
+        name = str(col).strip()
+        if is_unused_csv_header(name):
+            drop.append(col)
+            continue
+        if name in seen:
+            seen[name] += 1
+            name = f"{name}_{seen[name]}"
+        else:
+            seen[name] = 0
+        mapping[col] = name
+    if drop:
+        df = df.drop(columns=drop)
+    rename = {col: name for col, name in mapping.items() if str(col) != name}
     return df.rename(columns=rename) if rename else df
 
 
@@ -141,11 +298,13 @@ def _csv_frame(
     if df.empty:
         raise ValueError("CSV file has no data rows.")
 
-    resolved_time_col = resolve_time_column_name(list(df.columns), time_col)
+    columns = list(df.columns)
+    if time_col and str(time_col).strip() and not resolve_column_name(columns, time_col):
+        raise ValueError(f"CSV time column '{time_col}' was not found.")
+    resolved_time_col = infer_time_column(columns, samples_from_frame(df), explicit=time_col)
     if not resolved_time_col:
         raise ValueError(
-            "CSV requires a time column (timestamp_utc/time/timestamp/datetime/time_s/TIME/SECONDS) "
-            "or an explicit time_index_channel."
+            "CSV requires a time column or an explicit Time Index Channel."
         )
     # Numeric time columns: infer unit (s/ms/ns) and drop padded zero slots.
     if pd.api.types.is_numeric_dtype(df[resolved_time_col]):
@@ -595,7 +754,11 @@ def file_channels(
             time_col=time_index_channel,
             units_in_row=units_in_row,
         )
-        time_col = resolve_time_column_name(list(df.columns), time_index_channel)
+        time_col = infer_time_column(
+            list(df.columns),
+            samples_from_frame(df),
+            explicit=time_index_channel,
+        )
         channels: list[ChannelItem] = []
         idx = 1
         for col in df.columns:

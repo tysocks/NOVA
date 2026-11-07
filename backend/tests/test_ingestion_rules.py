@@ -205,6 +205,95 @@ def test_permanent_rule_ingest_filters_renames_and_calcs(monkeypatch, tmp_path: 
     assert "noise" not in catalog_names
 
 
+def test_permanent_rule_ingest_does_not_shadow_original_file_channels(monkeypatch, tmp_path: Path):
+    _patch_sessions(monkeypatch, tmp_path / "sessions")
+    catalog = tmp_path / "proj" / "catalog.duckdb"
+    lake = tmp_path / "proj" / "parquet"
+    _patch_catalog(monkeypatch, tmp_path / "local.duckdb")
+    monkeypatch.setattr("app.config.settings.parquet_root", str(tmp_path / "local_parquet"))
+    monkeypatch.setattr("app.config.settings.default_ingest_mode", "temporary")
+
+    library_file = tmp_path / "library.json"
+    monkeypatch.setattr("app.main.DATABASE_LIBRARY_FILE", library_file)
+    monkeypatch.setattr("app.services.database_library.DATABASE_LIBRARY_FILE", library_file)
+    client.post(
+        "/api/database-library",
+        json={
+            "databases": [
+                {
+                    "id": "proj",
+                    "type": "duckdb",
+                    "name": "Project",
+                    "catalog_path": str(catalog),
+                    "parquet_root": str(lake),
+                    "is_default": True,
+                }
+            ],
+            "active_catalog_id": "proj",
+        },
+    )
+
+    csv_path = tmp_path / "runB.csv"
+    csv_path.write_text(
+        "time_s,thrust,pressure,noise\n"
+        "0.0,10,1.0,9\n"
+        "0.1,20,1.5,8\n",
+        encoding="utf-8",
+    )
+    temp = run_ingest("csv", str(csv_path))
+    temp_names = {c["channel_name"] for c in temp["channels"]}
+    assert "noise" in temp_names
+    assert "thrust" in temp_names
+
+    rule = clean_ingestion_rule(
+        {
+            "id": "r-subset",
+            "name": "Subset",
+            "target_catalog_id": "proj",
+            "channels": {"mode": "include", "include": ["thrust"]},
+        }
+    )
+    perm = run_ingest(
+        "csv",
+        str(csv_path),
+        ingest_mode="permanent",
+        catalog_id="proj",
+        ingestion_rule=rule,
+    )
+    perm_names = {c["channel_name"] for c in perm["channels"]}
+    assert perm["durability"] == "permanent"
+    assert perm["artifact_id"] != temp["artifact_id"]
+    assert "thrust" in perm_names
+    assert "noise" not in perm_names
+
+    lookup = client.get(
+        "/api/v3/ingest/by-path",
+        params={"file_path": str(csv_path), "source_type": "csv"},
+    )
+    assert lookup.status_code == 200
+    body = lookup.json()
+    assert body["artifact_id"] == temp["artifact_id"]
+    assert body["durability"] == "temporary"
+    lookup_names = {c["channel_name"] for c in body["channels"]}
+    assert "noise" in lookup_names
+
+    reused = run_ingest("csv", str(csv_path))
+    assert reused["artifact_id"] == temp["artifact_id"]
+    assert "noise" in {c["channel_name"] for c in reused["channels"]}
+
+
+def test_clean_ingestion_rule_keeps_seed_source_ids():
+    rule = clean_ingestion_rule(
+        {
+            "name": "Seeded",
+            "target_catalog_id": "proj",
+            "channels": {"mode": "all"},
+            "seed_source_ids": ["src-a", "src-b", "src-a"],
+        }
+    )
+    assert rule["seed_source_ids"] == ["src-a", "src-b"]
+
+
 def test_sequential_rule_ingest_keeps_both_runs(monkeypatch, tmp_path: Path):
     _patch_sessions(monkeypatch, tmp_path / "sessions")
     catalog = tmp_path / "proj" / "catalog.duckdb"

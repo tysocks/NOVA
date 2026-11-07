@@ -57,7 +57,16 @@ def test_file_channels_excludes_time_index(rocket_parquet: str) -> None:
 
 def test_csv_missing_time_column_fails(tmp_path: Path) -> None:
     bad = tmp_path / "bad.csv"
-    bad.write_text("value_only\n1\n2\n", encoding="utf-8")
+    bad.write_text("name,label\nalpha,one\nbeta,two\n", encoding="utf-8")
     result = validate_file_schema(str(bad), source_type="csv")
     assert result.valid is False
     assert any("time column" in e.lower() for e in result.errors)
+
+
+def test_csv_explicit_time_index_uses_any_column(tmp_path: Path) -> None:
+    path = tmp_path / "pick.csv"
+    path.write_text("sample,P\n0.0,10.0\n0.1,11.0\n", encoding="utf-8")
+    result = validate_file_schema(str(path), source_type="csv", time_index_channel="sample")
+    assert result.valid is True
+    channels = file_channels("csv", str(path), time_index_channel="sample")
+    assert [c.channel_name for c in channels] == ["P"]

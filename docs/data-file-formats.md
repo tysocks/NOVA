@@ -9,7 +9,7 @@ NOVA ingests telemetry from CSV, Parquet, Arrow/Feather, HDF5, and TDMS files. E
 - **Units** — Optional. CSV can encode units in headers; Parquet/Arrow can store `unit` in field metadata; HDF5/TDMS use dataset/channel properties.
 - **Ingest output** — Per-channel Parquet always includes `timestamp_utc` (absolute UTC), `x_ms` (epoch milliseconds), and `y`. Relative inputs such as `time_s` are anchored so the first sample equals ingest wall-clock UTC (`t0_utc` on the test row).
 
-Recognized time column names (first match wins): `timestamp_utc`, `time`, `timestamp`, `datetime`, `time_s`, `x_ms`, `TIME`. You can also pick any column via **Time Index Channel** in the configure modal.
+Time index is resolved in this order: an explicit **Time Index Channel** pick (any column), then common names (`timestamp_utc`, `time`, `timestamp`, `datetime`, `time_s`, `x_ms`, `TIME`, `SECONDS`), then name tokens such as `t` / `elapsed` / `Time (s)`, then datetime-like samples, then the first mostly-monotonic numeric column. You can change the pick later in **Source → Edit**; the file is re-ingested.
 
 ---
 
@@ -19,7 +19,7 @@ Recognized time column names (first match wins): `timestamp_utc`, `time`, `times
 
 | Column | Required | Notes |
 |--------|----------|-------|
-| Time column | Yes | Numeric seconds (`time_s`), epoch ms (`x_ms`), or parseable datetime strings (`timestamp_utc`) |
+| Time column | Yes | Inferred or any chosen column: numeric seconds/epoch, or parseable datetime strings |
 | Channel columns | ≥1 | Numeric values aligned with time |
 
 **Example** (`examples/example_rocket_test.csv`):

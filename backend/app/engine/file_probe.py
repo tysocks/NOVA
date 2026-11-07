@@ -9,12 +9,15 @@ from ..models import FileProbeChannel, FileProbeResponse, FileUnitsMetadataRepor
 from ..services.file_sources import (
     DEFAULT_TIME_COLUMN_NAMES,
     _arrow_table,
-    _csv_frame,
     _h5_datasets,
     _parquet_table,
     _split_name_unit,
+    _strip_csv_columns,
+    csv_units_from_row,
     detect_source_type,
-    resolve_time_column_name,
+    infer_time_column,
+    samples_from_frame,
+    usable_csv_columns,
 )
 
 _UNIT_META_KEYS = ("unit", "units", "Unit", "Units", "unit_string")
@@ -59,58 +62,70 @@ def _probe_csv(
 ) -> FileProbeResponse:
     import pandas as pd
 
-    header_df = pd.read_csv(file_path, nrows=0)
-    raw_columns = [str(c).strip() for c in header_df.columns]
-    df, unit_map = _csv_frame(
-        file_path,
-        units_in_headers=units_in_headers,
-        time_col=time_index_channel,
-        units_in_row=units_in_row,
-    )
-    time_col = resolve_time_column_name(raw_columns, time_index_channel)
+    try:
+        header_df = pd.read_csv(file_path, nrows=0)
+        raw_columns = usable_csv_columns([str(c) for c in header_df.columns])
+    except Exception as exc:
+        raise ValueError(f"Cannot read CSV header: {exc}") from exc
+
+    try:
+        sample_df = pd.read_csv(file_path, nrows=50, skiprows=[1] if units_in_row else None)
+        sample_df = _strip_csv_columns(sample_df)
+    except Exception:
+        sample_df = pd.DataFrame(columns=raw_columns)
+
+    samples = samples_from_frame(sample_df)
+    time_col = infer_time_column(raw_columns, samples, explicit=time_index_channel)
+
+    unit_map: dict[str, str | None] = {}
+    display_names: dict[str, str] = {}
+    if units_in_row:
+        unit_map.update(csv_units_from_row(file_path, raw_columns))
+    if units_in_headers:
+        for col in raw_columns:
+            if col == time_col:
+                continue
+            base, unit = _split_name_unit(col)
+            if base and unit:
+                display_names[col] = base
+                unit_map[base] = unit
+                unit_map[col] = unit
 
     channels: list[FileProbeChannel] = []
     with_units: list[str] = []
     without_units: list[str] = []
-
-    if units_in_headers or units_in_row:
-        for col in df.columns:
-            if col == "__time__" or col == time_col:
-                continue
-            if not pd.api.types.is_numeric_dtype(df[col]):
-                continue
-            unit = unit_map.get(col)
-            channels.append(FileProbeChannel(channel_name=col, unit=unit, unit_from_metadata=bool(unit)))
-            if unit:
-                with_units.append(col)
-            else:
-                without_units.append(col)
-    else:
-        numeric_cols: set[str] = set()
-        for col in raw_columns:
-            if col == time_col:
-                continue
-            try:
-                sample = pd.read_csv(file_path, usecols=[col], nrows=8)[col]
-                if pd.api.types.is_numeric_dtype(sample):
-                    numeric_cols.add(col)
-            except Exception:
-                continue
-        for col in numeric_cols:
-            _, unit = _split_name_unit(col)
-            channels.append(
-                FileProbeChannel(channel_name=col, unit=unit, unit_from_metadata=bool(unit))
-            )
-            if unit:
-                with_units.append(col)
-            else:
-                without_units.append(col)
+    for col in raw_columns:
+        if col == time_col:
+            continue
+        series = sample_df[col] if col in sample_df.columns else pd.Series(dtype=float)
+        numeric = False
+        try:
+            numeric = pd.api.types.is_numeric_dtype(series) or pd.to_numeric(series, errors="coerce").notna().any()
+        except Exception:
+            numeric = False
+        if not numeric:
+            continue
+        _, header_unit = _split_name_unit(col)
+        if units_in_headers:
+            name = display_names.get(col, col)
+            if name == col and header_unit:
+                name = _split_name_unit(col)[0]
+                unit_map.setdefault(name, header_unit)
+            unit = unit_map.get(name) or unit_map.get(col) or header_unit
+        else:
+            name = col
+            unit = unit_map.get(col) or header_unit
+        channels.append(FileProbeChannel(channel_name=name, unit=unit, unit_from_metadata=bool(unit)))
+        if unit:
+            with_units.append(name)
+        else:
+            without_units.append(name)
 
     return FileProbeResponse(
         source_type="csv",
         file_path=file_path,
         time_index_candidates=raw_columns,
-        time_index_default=time_col or _pick_default_time(raw_columns),
+        time_index_default=time_col,
         channels=channels,
         units_metadata=_units_report(
             supports_unit_metadata=True,

@@ -19,9 +19,21 @@ def ensure_sessions_root() -> Path:
     return SESSIONS_ROOT
 
 
-def artifact_id_for_path(source_type: str, file_path: str) -> str:
-    """Stable id for the same file path + type (re-ingest overwrites)."""
+def artifact_id_for_path(
+    source_type: str,
+    file_path: str,
+    *,
+    durability: str = "temporary",
+    catalog_id: str | None = None,
+) -> str:
+    """Stable id for the same file path + type (re-ingest overwrites).
+
+    Permanent lake artifacts use a distinct id so a channel-filtered ingest
+    cannot replace the temporary full-file cache used by the original source.
+    """
     key = f"{source_type}:{Path(file_path).resolve()}"
+    if str(durability or "temporary") == "permanent":
+        key = f"{key}:permanent:{catalog_id or ''}"
     return hashlib.sha256(key.encode("utf-8")).hexdigest()[:16]
 
 
@@ -78,12 +90,22 @@ def clear_session_channel_cache(artifact_id: str) -> int:
     return removed
 
 
-def find_artifact_for_path(file_path: str) -> str | None:
-    """Return artifact_id if a ready manifest exists for this file path."""
+def find_artifact_for_path(
+    file_path: str,
+    *,
+    durability: str | None = "temporary",
+) -> str | None:
+    """Return artifact_id if a ready manifest exists for this file path.
+
+    Defaults to temporary artifacts so a channel-filtered permanent ingest
+    does not shadow the original uningested source. Pass durability=None to
+    match any ready artifact, preferring temporary when both exist.
+    """
     resolved = str(Path(file_path).resolve())
     root = ensure_sessions_root()
     if not root.exists():
         return None
+    matches: list[tuple[str, dict[str, Any]]] = []
     for child in root.iterdir():
         if not child.is_dir():
             continue
@@ -92,9 +114,25 @@ def find_artifact_for_path(file_path: str) -> str | None:
             continue
         if manifest.get("status") != "ready":
             continue
-        if str(Path(str(manifest.get("file_path", ""))).resolve()) == resolved:
-            return child.name
-    return None
+        try:
+            stored = str(Path(str(manifest.get("file_path", ""))).resolve())
+        except Exception:
+            continue
+        if stored != resolved:
+            continue
+        matches.append((child.name, manifest))
+    if not matches:
+        return None
+    if durability is not None:
+        want = str(durability)
+        for artifact_id, manifest in matches:
+            if str(manifest.get("durability") or "temporary") == want:
+                return artifact_id
+        return None
+    for artifact_id, manifest in matches:
+        if str(manifest.get("durability") or "temporary") == "temporary":
+            return artifact_id
+    return matches[0][0]
 
 
 def clear_temporary_sessions() -> int:
