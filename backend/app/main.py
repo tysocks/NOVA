@@ -197,6 +197,15 @@ def static_js(file_path: str) -> FileResponse:
     return FileResponse(target, headers=_NO_STORE_HEADERS)
 
 
+@app.get("/css/{file_path:path}", include_in_schema=False)
+def static_css(file_path: str) -> FileResponse:
+    target = (STATIC_DIR / "css" / file_path).resolve()
+    root = (STATIC_DIR / "css").resolve()
+    if not str(target).startswith(str(root)) or not target.is_file():
+        raise HTTPException(status_code=404, detail="Not found")
+    return FileResponse(target, media_type="text/css", headers=_NO_STORE_HEADERS)
+
+
 @app.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
     return HealthResponse(ok=True, app="NOVA")

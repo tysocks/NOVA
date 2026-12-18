@@ -18,7 +18,7 @@
       --nova-view-bg:#191919;
       --nova-accent:#6f6f6f;
       --nova-text:rgba(255,255,255,0.9);
-      --nova-text-dim:rgba(255,255,255,0.44);
+      --nova-text-dim:rgba(255,255,255,0.56);
       --nova-divider:rgba(255,255,255,0.09);
       --nova-hover:rgba(255,255,255,0.055);
       --nova-active:rgba(255,255,255,0.11);
@@ -40,7 +40,7 @@
       --nova-view-bg:#ffffff;
       --nova-accent:#787774;
       --nova-text:rgba(55,53,47,0.95);
-      --nova-text-dim:rgba(55,53,47,0.5);
+      --nova-text-dim:rgba(55,53,47,0.58);
       --nova-divider:rgba(55,53,47,0.09);
       --nova-hover:rgba(55,53,47,0.06);
       --nova-active:rgba(55,53,47,0.1);
@@ -61,8 +61,8 @@
     .toolbarRail{ width:44px; flex:0 0 44px; display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 0 10px; border-right:1px solid var(--nova-divider); background:var(--nova-sidebar-bg); z-index:2; }
     .railBtn{ width:32px; height:32px; min-width:32px; border:none; border-radius:6px; background:transparent; color:var(--nova-text-dim); padding:0; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }
     .railBtn:hover{ background:var(--nova-hover); color:var(--nova-text); }
-    .railBtn.active{ background:var(--nova-active); color:var(--nova-text); }
-    .railBtn svg{ width:16px; height:16px; display:block; }
+    .railBtn.active{ background:var(--nova-active); color:var(--nova-text); box-shadow:inset 2px 0 0 currentColor; }
+    .railBtn svg{ width:17px; height:17px; display:block; }
     .railBtn.menuOpen{ background:var(--nova-active); color:var(--nova-text); }
     .railDivider{ width:18px; height:1px; margin:4px 0; background:var(--nova-divider); flex:0 0 auto; }
     .menuDropdown{ position:fixed; min-width:220px; display:none; z-index:220; background:var(--nova-elevated); border:1px solid var(--nova-divider); border-radius:var(--nova-radius-md); box-shadow:var(--nova-shadow); overflow:hidden; padding:4px; }
@@ -2765,42 +2765,52 @@
       border-radius:0 4px 4px 0;
     }
   </style>
+  <link rel="stylesheet" href="/css/overhaul.css" />
 </head>
 <body>
-  <div class="app">
+  <div class="app" id="novaApp" data-workspace="explore">
     <aside class="sidebar" id="sidebar">
-      <nav class="toolbarRail" id="toolbarRail" aria-label="NOVA toolbars">
-        <button type="button" class="railBtn" id="appMenuBtn" title="File" aria-label="File" aria-haspopup="menu" aria-expanded="false" aria-controls="menu_file">
+      <nav class="toolbarRail" id="toolbarRail" aria-label="NOVA workspaces">
+        <button type="button" class="railBtn" id="appMenuBtn" title="NOVA menu" aria-label="NOVA menu" aria-haspopup="menu" aria-expanded="false" aria-controls="menu_file">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
         <div class="railDivider" aria-hidden="true"></div>
-        <button type="button" class="railBtn" data-toolbar="sources" title="Sources" aria-label="Sources">
+        <button type="button" class="railBtn workspaceBtn active" data-workspace="explore" title="Explore" aria-label="Explore" aria-current="page">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 6h.01M6 18h.01"/></svg>
         </button>
-        <button type="button" class="railBtn" data-toolbar="channels" title="Channels" aria-label="Channels">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        <button type="button" class="railBtn workspaceBtn" data-workspace="analyze" title="Analyze" aria-label="Analyze">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19V5M3 19h18"/><path d="m7 15 3-4 3 2 5-7"/></svg>
         </button>
-        <button type="button" class="railBtn" data-toolbar="masks" title="Masks" aria-label="Masks">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>
+        <button type="button" class="railBtn workspaceBtn" data-workspace="review" title="Review" aria-label="Review">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l2 2 4-5"/><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg>
         </button>
-        <button type="button" class="railBtn" data-toolbar="ranges" title="Ranges" aria-label="Ranges">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.35" fill="none" stroke="currentColor" stroke-width="1"/><path fill="currentColor" d="M8 8L8 2.65A5.35 5.35 0 1 1 4.217 11.783Z"/></svg>
-        </button>
-        <button type="button" class="railBtn" data-toolbar="objects" title="Objects" aria-label="Objects">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.91a1 1 0 0 0 0-1.83Z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>
-        </button>
-        <button type="button" class="railBtn" data-toolbar="options" title="Options" aria-label="Options">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
-        </button>
-        <button type="button" class="railBtn" data-toolbar="pages" title="Pages" aria-label="Pages">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M9 11h6"/><path d="M8 15h8"/><path d="M8 18h8"/></svg>
+        <button type="button" class="railBtn workspaceBtn" data-workspace="libraries" title="Libraries" aria-label="Libraries">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v16H4zM14 4h6v16h-6z"/><path d="M7 8h.01M17 8h.01M7 16h.01M17 16h.01"/></svg>
         </button>
         <div class="railSpacer"></div>
-        <button type="button" class="railBtn" id="loadBtn" title="Plot" aria-label="Plot">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15l3-4 3 2 5-7"/></svg>
+        <button type="button" class="railBtn" id="commandPaletteBtn" title="Commands (Ctrl+K)" aria-label="Open command palette">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        </button>
+        <button type="button" class="railBtn" id="loadBtn" title="Plot or update (F5)" aria-label="Plot or update">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m10 8 6 4-6 4V8z" fill="currentColor" stroke="none"/></svg>
         </button>
       </nav>
       <div class="toolbarBody" id="toolbarBody">
+        <div class="workspaceContext">
+          <div class="workspaceContextEyebrow">Workspace</div>
+          <div class="workspaceContextTitle" id="workspaceContextTitle">Explore</div>
+        </div>
+        <nav class="contextToolNav active" data-workspace-nav="explore" aria-label="Explore tools">
+          <button type="button" class="contextToolButton active" data-toolbar="sources"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg><span>Sources</span></button>
+          <button type="button" class="contextToolButton" data-toolbar="channels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 8-6-16-3 8H2"/></svg><span>Channels</span></button>
+        </nav>
+        <nav class="contextToolNav" data-workspace-nav="analyze" aria-label="Analyze tools">
+          <button type="button" class="contextToolButton" data-toolbar="pages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="14" height="16" rx="2"/><path d="M18 7h2v14H8"/></svg><span>Pages &amp; views</span></button>
+          <button type="button" class="contextToolButton" data-toolbar="ranges"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6v12M19 6v12M5 12h14"/></svg><span>Ranges</span></button>
+          <button type="button" class="contextToolButton" data-toolbar="masks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v5l-4 2v-7L3 5z"/></svg><span>Masks</span></button>
+          <button type="button" class="contextToolButton" data-toolbar="objects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 4-9 4-9-4 9-4zM3 12l9 4 9-4M3 17l9 4 9-4"/></svg><span>Objects</span></button>
+          <button type="button" class="contextToolButton" data-toolbar="options"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h6M14 6h6M4 12h10M18 12h2M4 18h3M11 18h9"/><circle cx="12" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg><span>Inspector</span></button>
+        </nav>
         <section class="toolbarSection" data-section="sources" id="section_sources">
           <div class="toolbarSectionHeader">
             <h3>Sources</h3>
@@ -2863,7 +2873,7 @@
         </section>
         <section class="toolbarSection" data-section="options" id="section_options">
           <div class="toolbarSectionHeader">
-            <h3>Options</h3>
+            <h3>Inspector</h3>
           </div>
           <div id="optionsList" class="list"></div>
           <div class="toolbarPlaceholder" id="optionsPlaceholder">Select a plot to edit its properties.</div>
@@ -2877,12 +2887,85 @@
           </div>
           <div id="pagesList" class="list"></div>
         </section>
+        <section class="toolbarSection" data-section="review" id="section_review">
+          <div class="toolbarSectionHeader"><h3>Review</h3></div>
+          <div class="workspaceLanding">
+            <p class="workspaceLandingIntro">Turn the active analysis into measurements, summaries, and shareable output.</p>
+            <div class="libraryLaunchList">
+              <button type="button" class="libraryLaunchButton" data-review-view="cursor"><span>Cursor measurements</span><span>View</span></button>
+              <button type="button" class="libraryLaunchButton" data-review-view="summary"><span>Summary &amp; limits</span><span>View</span></button>
+              <button type="button" class="libraryLaunchButton" data-review-view="legend"><span>Standalone legend</span><span>View</span></button>
+              <button type="button" class="libraryLaunchButton" data-command-target="file_export"><span>Export analysis</span><span>↗</span></button>
+            </div>
+          </div>
+        </section>
+        <section class="toolbarSection" data-section="libraries" id="section_libraries">
+          <div class="toolbarSectionHeader"><h3>Libraries</h3></div>
+          <div class="workspaceLanding">
+            <p class="workspaceLandingIntro">Manage reusable analysis definitions and connections in one place.</p>
+            <div class="libraryLaunchList">
+              <button type="button" class="libraryLaunchButton" data-command-target="file_configManager"><span>Configurations</span><span>›</span></button>
+              <button type="button" class="libraryLaunchButton" data-command-target="file_databaseManager"><span>Databases</span><span>›</span></button>
+              <button type="button" class="libraryLaunchButton" data-command-target="file_unitManager"><span>Units</span><span>›</span></button>
+              <button type="button" class="libraryLaunchButton" data-command-target="file_rangeDefinitionManager"><span>Range definitions</span><span>›</span></button>
+              <button type="button" class="libraryLaunchButton" data-command-target="file_ingestionManager"><span>Ingestion rules</span><span>›</span></button>
+              <button type="button" class="libraryLaunchButton" data-command-target="file_limitManager"><span>Limits</span><span>›</span></button>
+            </div>
+          </div>
+        </section>
       </div>
     </aside>
     <div class="sidebarResizer" id="sidebarResizer" title="Drag to resize"></div>
     <main class="main">
-      <div class="plotWorkspace" id="plotWorkspace"></div>
+      <header class="workspaceHeader">
+        <div class="workspaceBreadcrumb" aria-label="Current location">
+          <span class="workspaceBreadcrumbRoot" id="workspaceBreadcrumbRoot">Explore</span>
+          <span class="workspaceBreadcrumbSep">/</span>
+          <span class="workspaceBreadcrumbCurrent" id="workspaceBreadcrumbCurrent">Sources</span>
+        </div>
+        <div class="workspaceHeaderContext">
+          <span class="contextPill" id="sourceCountPill">0 sources</span>
+          <span class="contextPill" id="channelCountPill">0 channels</span>
+          <button type="button" class="workspaceHeaderButton" id="headerCommandBtn" title="Open commands (Ctrl+K)">Commands</button>
+          <button type="button" class="workspaceHeaderButton primary" id="headerPlotBtn" title="Plot or update (F5)"><span class="buttonLabel">Plot</span><span aria-hidden="true">&nbsp; F5</span></button>
+        </div>
+      </header>
+      <div class="workspaceStage">
+        <div class="plotWorkspace" id="plotWorkspace"></div>
+        <div class="novaOnboarding" id="novaOnboarding" aria-live="polite">
+          <div class="onboardingCard">
+            <div class="onboardingMark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19V5M3 19h18"/><path d="m7 15 3-4 3 2 5-7"/></svg></div>
+            <h1>Build your first analysis</h1>
+            <p>Connect data, choose the signals that matter, and render a focused engineering view. NOVA keeps the setup visible as your analysis grows.</p>
+            <div class="onboardingSteps">
+              <div class="onboardingStep" id="onboardingSource"><span class="onboardingStepNumber">1</span><strong>Add a source</strong><span>Connect a folder, file, or catalog containing telemetry.</span></div>
+              <div class="onboardingStep" id="onboardingChannel"><span class="onboardingStepNumber">2</span><strong>Choose channels</strong><span>Select measurements or create a calculated signal.</span></div>
+              <div class="onboardingStep" id="onboardingPlot"><span class="onboardingStepNumber">3</span><strong>Plot and inspect</strong><span>Press F5, then refine ranges, masks, and view options.</span></div>
+            </div>
+            <div class="onboardingActions">
+              <button type="button" class="workspaceHeaderButton primary" id="onboardingPrimaryBtn">Add a source</button>
+              <button type="button" class="workspaceHeaderButton" id="onboardingExampleBtn">Use example data</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <footer class="statusBar" aria-label="Analysis status">
+        <div class="statusBarState" id="statusBarState"><span class="statusDot"></span><span id="statusBarText">Ready</span></div>
+        <div class="statusBarSpacer"></div>
+        <span class="statusBarMetric" id="statusSelectionMetric">No active selection</span>
+        <span class="statusBarMetric" id="statusRowsMetric">0 rows</span>
+      </footer>
     </main>
+  </div>
+
+  <div class="commandPaletteBackdrop" id="commandPaletteBackdrop" aria-hidden="true">
+    <div class="commandPalette" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div class="commandSearchWrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input class="commandSearch" id="commandSearch" type="text" placeholder="Search commands…" autocomplete="off" />
+      </div>
+      <div class="commandList" id="commandList"></div>
+    </div>
   </div>
 
   <div id="previewDrawer" class="drawer">
@@ -3290,9 +3373,16 @@
     }
     function setStatus(text, isError=false, opts={}){
       const e=byId("statusToast");
-      if(!e) return;
       const force=opts.force===true;
       const message=String(text??"");
+      const statusText=byId("statusBarText");
+      const statusState=byId("statusBarState");
+      if(statusText) statusText.textContent=message||"Ready";
+      if(statusState){
+        statusState.classList.toggle("error", !!isError);
+        statusState.classList.toggle("busy", !isError && /loading|rendering|plotting|ingest|query/i.test(message));
+      }
+      if(!e) return;
       if(!message){
         clearTimeout(statusToastTimer);
         statusToastTimer=null;
@@ -20850,18 +20940,29 @@
         }
       }
     }
-    function estimateSampleRateHz(ts){
+    function analyzeSampleTiming(ts){
       if(!ts || ts.length<2) return null;
       const dts=[];
+      let invalid=0;
       for(let i=1;i<ts.length;i+=1){
         const d=Number(ts[i])-Number(ts[i-1]);
         if(Number.isFinite(d) && d>0) dts.push(d);
+        else invalid+=1;
       }
       if(!dts.length) return null;
       dts.sort((a,b)=>a-b);
       const med=dts[Math.floor(dts.length/2)];
       if(!(med>0)) return null;
-      return 1000/med; // ts in ms
+      const maxRelativeDeviation=dts.reduce((m,d)=>Math.max(m, Math.abs(d-med)/med), 0);
+      return {
+        fs:1000/med, // ts in ms
+        medianIntervalMs:med,
+        maxRelativeDeviation,
+        uniform:invalid===0 && maxRelativeDeviation<=0.05,
+      };
+    }
+    function estimateSampleRateHz(ts){
+      return analyzeSampleTiming(ts)?.fs || null;
     }
     function effectiveSpectralNfft(requested, sampleCount){
       const want=Math.max(16, Number(requested)||1024);
@@ -21058,7 +21159,7 @@
       let rows=[];
       try{
         const v3res=await queryV3ForDb(job.dbId, job.src, job.db, job.channels, job.tests, {
-          mode:"detail",
+          mode:"raw",
           timeRange,
           resolutionPx,
           calculatedChannels:[], // spectral uses raw channels only
@@ -21089,7 +21190,7 @@
             inWin.forEach((r)=>{ const t=Number(r.__ts); if(t<lo) lo=t; if(t>hi) hi=t; });
             const pad=Math.max(1, (hi-lo)*0.001);
             const retry=await queryV3ForDb(job.dbId, job.src, job.db, job.channels, job.tests, {
-              mode:"detail",
+              mode:"raw",
               timeRange:[new Date(lo-pad).toISOString(), new Date(hi+pad).toISOString()],
               resolutionPx,
               calculatedChannels:[],
@@ -21098,11 +21199,8 @@
               const t=Number(r.__ts);
               return Number.isFinite(t) && t>=job.bounds.lo && t<=job.bounds.hi;
             });
-            if(!rows.length){
-              // Last resort: use probe samples inside the window (downsampled).
-              rows=inWin;
-              job._usedOverviewFallback=true;
-            }
+            // Never use overview samples for spectral analysis. Bucket averages
+            // and LTTB points are not regularly sampled FFT input.
           }else if(probeRows.length){
             let dLo=Infinity, dHi=-Infinity;
             probeRows.forEach((r)=>{ const t=Number(r.__ts); if(Number.isFinite(t)){ if(t<dLo)dLo=t; if(t>dHi)dHi=t; } });
@@ -21148,7 +21246,7 @@
         if(!canV3) continue;
         try{
           const v3res=await queryV3ForDb(dbId, src, db, channels, tests, {
-            mode:"detail",
+            mode:"raw",
             timeRange,
             resolutionPx,
           });
@@ -21291,7 +21389,8 @@
               });
               continue;
             }
-            const fs=estimateSampleRateHz(t);
+            const timing=analyzeSampleTiming(t);
+            const fs=timing?.fs;
             if(!fs || !Number.isFinite(fs) || fs<=0){
               series.push({
                 channelId:chId,
@@ -21299,6 +21398,17 @@
                 rangeName:job.rangeName,
                 name,
                 error:"Could not estimate sample rate from timestamps.",
+                sampleCount:y.length,
+              });
+              continue;
+            }
+            if(!timing.uniform){
+              series.push({
+                channelId:chId,
+                rangeKey:job.rangeKey,
+                rangeName:job.rangeName,
+                name,
+                error:`Irregular sample spacing (max deviation ${(100*timing.maxRelativeDeviation).toFixed(1)}%). Resample to a uniform interval before FFT analysis.`,
                 sampleCount:y.length,
               });
               continue;
@@ -26457,6 +26567,7 @@
 
     function renderAll() {
       renderSidebarExplorerLists();
+      updateOverhaulShell();
     }
     function deleteFocused(){
       if(!focusedItem) return;
@@ -30527,7 +30638,7 @@
       });
       window.addEventListener("mousemove",(e)=>{
         if(!dragging || !body || !sidebar) return;
-        const railW=44;
+        const railW=48;
         const minW=180;
         const maxW=520;
         const w=Math.max(minW, Math.min(maxW, e.clientX - railW));
@@ -30544,12 +30655,56 @@
       });
     }
 
-    const TOOLBAR_IDS=["sources","channels","masks","ranges","objects","options","pages"];
+    const TOOLBAR_IDS=["sources","channels","masks","ranges","objects","options","pages","review","libraries"];
+    const WORKSPACE_CONFIG={
+      explore:{ label:"Explore", defaultTool:"sources", tools:["sources","channels"] },
+      analyze:{ label:"Analyze", defaultTool:"pages", tools:["pages","ranges","masks","objects","options"] },
+      review:{ label:"Review", defaultTool:"review", tools:["review"] },
+      libraries:{ label:"Libraries", defaultTool:"libraries", tools:["libraries"] },
+    };
+    const TOOL_LABELS={
+      sources:"Sources", channels:"Channels", masks:"Masks", ranges:"Ranges",
+      objects:"Objects", options:"Inspector", pages:"Pages & views",
+      review:"Results", libraries:"Library index",
+    };
+    let currentWorkspace="explore";
+
+    function workspaceForTool(tool){
+      return Object.keys(WORKSPACE_CONFIG).find((key)=>WORKSPACE_CONFIG[key].tools.includes(tool))||"explore";
+    }
+
+    function setActiveWorkspace(id, { keepTool=false }={}){
+      const next=WORKSPACE_CONFIG[id]?id:"explore";
+      currentWorkspace=next;
+      localStorage.setItem("nova.workspace.v1", next);
+      const app=byId("novaApp");
+      if(app) app.dataset.workspace=next;
+      document.querySelectorAll(".workspaceBtn[data-workspace]").forEach((btn)=>{
+        const active=btn.getAttribute("data-workspace")===next;
+        btn.classList.toggle("active", active);
+        if(active) btn.setAttribute("aria-current","page");
+        else btn.removeAttribute("aria-current");
+      });
+      document.querySelectorAll("[data-workspace-nav]").forEach((nav)=>{
+        nav.classList.toggle("active", nav.getAttribute("data-workspace-nav")===next);
+      });
+      const title=byId("workspaceContextTitle");
+      if(title) title.textContent=WORKSPACE_CONFIG[next].label;
+      if(!keepTool || !WORKSPACE_CONFIG[next].tools.includes(activeToolbar)){
+        setActiveToolbar(WORKSPACE_CONFIG[next].defaultTool, { syncWorkspace:false });
+      }else{
+        applyToolbarUI();
+      }
+      updateOverhaulShell();
+    }
+
     function applyToolbarUI(){
       const sidebar=byId("sidebar");
+      const app=byId("novaApp");
       const open=Boolean(activeToolbar);
       if(sidebar) sidebar.classList.toggle("toolbar-open", open);
-      document.querySelectorAll(".railBtn[data-toolbar]").forEach((btn)=>{
+      if(app) app.classList.toggle("inspector-open", activeToolbar==="options");
+      document.querySelectorAll("[data-toolbar]").forEach((btn)=>{
         const id=btn.getAttribute("data-toolbar");
         btn.classList.toggle("active", open && id===activeToolbar);
       });
@@ -30562,12 +30717,30 @@
         try{ resizeAllPlotHosts(); }catch{}
       });
     }
-    function setActiveToolbar(id){
+    function setActiveToolbar(id, { syncWorkspace=true }={}){
       const next=(id && TOOLBAR_IDS.includes(id)) ? id : null;
       if(activeToolbar===next) return;
       activeToolbar=next;
       state.activeToolbar=next;
+      if(next && syncWorkspace){
+        const owner=workspaceForTool(next);
+        if(owner!==currentWorkspace){
+          currentWorkspace=owner;
+          const app=byId("novaApp");
+          if(app) app.dataset.workspace=owner;
+          document.querySelectorAll(".workspaceBtn[data-workspace]").forEach((btn)=>{
+            const active=btn.getAttribute("data-workspace")===owner;
+            btn.classList.toggle("active", active);
+            if(active) btn.setAttribute("aria-current","page");
+            else btn.removeAttribute("aria-current");
+          });
+          document.querySelectorAll("[data-workspace-nav]").forEach((nav)=>nav.classList.toggle("active", nav.getAttribute("data-workspace-nav")===owner));
+          const title=byId("workspaceContextTitle");
+          if(title) title.textContent=WORKSPACE_CONFIG[owner].label;
+        }
+      }
       applyToolbarUI();
+      updateOverhaulShell();
       // Paint the section change before persisting. A synchronous save on the
       // click blocked the next press and made the rail feel like it ignored it.
       if(setActiveToolbar._saveT) clearTimeout(setActiveToolbar._saveT);
@@ -30578,7 +30751,7 @@
       setActiveToolbar(activeToolbar===id ? null : id);
     }
     function bindToolbarRail(){
-      document.querySelectorAll(".railBtn[data-toolbar]").forEach((btn)=>{
+      document.querySelectorAll("[data-toolbar]").forEach((btn)=>{
         // Qt WebEngine drops the click when mousedown calls preventDefault, and
         // the same press can also deliver a second click. Arm on pointerdown and
         // accept only the first of pointerup or click so one press acts once.
@@ -30612,8 +30785,152 @@
           if(e.detail===0 || !consumed) run();
         });
       });
+      document.querySelectorAll(".workspaceBtn[data-workspace]").forEach((btn)=>{
+        btn.addEventListener("click",(e)=>{
+          e.preventDefault();
+          e.stopPropagation();
+          setActiveWorkspace(btn.getAttribute("data-workspace"));
+        });
+      });
+      currentWorkspace=localStorage.getItem("nova.workspace.v1")||workspaceForTool(activeToolbar);
+      if(!WORKSPACE_CONFIG[currentWorkspace]) currentWorkspace="explore";
+      setActiveWorkspace(currentWorkspace, { keepTool:true });
       if(activeToolbar && !TOOLBAR_IDS.includes(activeToolbar)) activeToolbar="sources";
       applyToolbarUI();
+    }
+
+    function updateOverhaulShell(){
+      const workspace=WORKSPACE_CONFIG[currentWorkspace]||WORKSPACE_CONFIG.explore;
+      const root=byId("workspaceBreadcrumbRoot");
+      const current=byId("workspaceBreadcrumbCurrent");
+      if(root) root.textContent=workspace.label;
+      if(current) current.textContent=TOOL_LABELS[activeToolbar]||getActivePage()?.name||"Workspace";
+      const sourceCount=effectiveSelectedSourceIds().length || state.sources.length || 0;
+      const channelCount=addedChannelIds.size||0;
+      const sourcePill=byId("sourceCountPill");
+      const channelPill=byId("channelCountPill");
+      if(sourcePill) sourcePill.textContent=`${sourceCount} source${sourceCount===1?"":"s"}`;
+      if(channelPill) channelPill.textContent=`${channelCount} channel${channelCount===1?"":"s"}`;
+      const selectionMetric=byId("statusSelectionMetric");
+      if(selectionMetric){
+        const testCount=effectiveSelectedTestIds().length;
+        selectionMetric.textContent=testCount ? `${testCount} test${testCount===1?"":"s"} selected` : "No tests selected";
+      }
+      const rowsMetric=byId("statusRowsMetric");
+      if(rowsMetric) rowsMetric.textContent=`${Number(latestRows?.length||0).toLocaleString()} rows`;
+      const onboarding=byId("novaOnboarding");
+      const hasSource=state.sources.length>0 || state.databases.length>0;
+      const hasChannels=addedChannelIds.size>0;
+      const hasPlot=Boolean(latestRows?.length);
+      if(onboarding) onboarding.classList.toggle("show", !hasPlot && currentWorkspace!=="libraries" && currentWorkspace!=="review");
+      byId("onboardingSource")?.classList.toggle("complete", hasSource);
+      byId("onboardingChannel")?.classList.toggle("complete", hasChannels);
+      byId("onboardingPlot")?.classList.toggle("complete", hasPlot);
+      const primary=byId("onboardingPrimaryBtn");
+      if(primary){
+        primary.textContent=!hasSource?"Add a source":!hasChannels?"Choose channels":"Plot analysis";
+        primary.dataset.step=!hasSource?"source":!hasChannels?"channel":"plot";
+      }
+      const plotLabel=byId("headerPlotBtn")?.querySelector(".buttonLabel");
+      if(plotLabel) plotLabel.textContent=hasPlot?"Update":"Plot";
+    }
+
+    const OVERHAUL_COMMANDS=[
+      { label:"Explore sources", group:"Navigate", action:()=>{ setActiveWorkspace("explore"); setActiveToolbar("sources"); } },
+      { label:"Explore channels", group:"Navigate", action:()=>{ setActiveWorkspace("explore"); setActiveToolbar("channels"); } },
+      { label:"Analyze pages and views", group:"Navigate", action:()=>{ setActiveWorkspace("analyze"); setActiveToolbar("pages"); } },
+      { label:"Analyze ranges", group:"Navigate", action:()=>{ setActiveWorkspace("analyze"); setActiveToolbar("ranges"); } },
+      { label:"Analyze masks", group:"Navigate", action:()=>{ setActiveWorkspace("analyze"); setActiveToolbar("masks"); } },
+      { label:"Open plot inspector", group:"Navigate", action:()=>{ setActiveWorkspace("analyze"); setActiveToolbar("options"); } },
+      { label:"Review results", group:"Navigate", action:()=>setActiveWorkspace("review") },
+      { label:"Open libraries", group:"Navigate", action:()=>setActiveWorkspace("libraries") },
+      { label:"Plot or update analysis", group:"Run", shortcut:"F5", action:()=>byId("loadBtn")?.click() },
+      { label:"Add source", group:"Create", action:()=>byId("addSourceBtn")?.click() },
+      { label:"Add channel", group:"Create", action:()=>byId("addChannelBtn")?.click() },
+      { label:"Add page", group:"Create", action:()=>addPage() },
+      { label:"Preferences", group:"Application", shortcut:"Ctrl+,", action:()=>byId("file_preferences")?.click() },
+      { label:"Export", group:"Application", shortcut:"Ctrl+Shift+E", action:()=>byId("file_export")?.click() },
+    ];
+    let visibleOverhaulCommands=[];
+    let commandSelectionIndex=0;
+
+    function renderCommandPalette(query=""){
+      const list=byId("commandList");
+      if(!list) return;
+      const q=String(query||"").trim().toLowerCase();
+      visibleOverhaulCommands=OVERHAUL_COMMANDS.filter((cmd)=>!q || `${cmd.label} ${cmd.group}`.toLowerCase().includes(q));
+      commandSelectionIndex=Math.max(0, Math.min(commandSelectionIndex, visibleOverhaulCommands.length-1));
+      list.innerHTML=visibleOverhaulCommands.length ? visibleOverhaulCommands.map((cmd,idx)=>`<button type="button" class="commandItem${idx===commandSelectionIndex?" selected":""}" data-command-index="${idx}"><span class="commandItemGroup">${escapeHtml(cmd.group)}</span><span class="commandItemLabel">${escapeHtml(cmd.label)}</span>${cmd.shortcut?`<kbd>${escapeHtml(cmd.shortcut)}</kbd>`:""}</button>`).join("") : `<div class="empty">No matching commands.</div>`;
+      list.querySelectorAll("[data-command-index]").forEach((btn)=>btn.addEventListener("click",()=>runPaletteCommand(Number(btn.dataset.commandIndex))));
+    }
+
+    function openCommandPalette(){
+      const backdrop=byId("commandPaletteBackdrop");
+      const search=byId("commandSearch");
+      if(!backdrop || !search) return;
+      backdrop.classList.add("show");
+      backdrop.setAttribute("aria-hidden","false");
+      search.value="";
+      commandSelectionIndex=0;
+      renderCommandPalette();
+      requestAnimationFrame(()=>search.focus());
+    }
+
+    function closeCommandPalette(){
+      const backdrop=byId("commandPaletteBackdrop");
+      if(!backdrop) return;
+      backdrop.classList.remove("show");
+      backdrop.setAttribute("aria-hidden","true");
+    }
+
+    function runPaletteCommand(index){
+      const command=visibleOverhaulCommands[index];
+      if(!command) return;
+      closeCommandPalette();
+      command.action();
+    }
+
+    function bindOverhaulShell(){
+      byId("commandPaletteBtn")?.addEventListener("click", openCommandPalette);
+      byId("headerCommandBtn")?.addEventListener("click", openCommandPalette);
+      byId("headerPlotBtn")?.addEventListener("click",()=>byId("loadBtn")?.click());
+      byId("commandPaletteBackdrop")?.addEventListener("mousedown",(e)=>{ if(e.target===e.currentTarget) closeCommandPalette(); });
+      byId("commandSearch")?.addEventListener("input",(e)=>{ commandSelectionIndex=0; renderCommandPalette(e.target.value); });
+      byId("commandSearch")?.addEventListener("keydown",(e)=>{
+        if(e.key==="ArrowDown"){ e.preventDefault(); commandSelectionIndex=Math.min(visibleOverhaulCommands.length-1, commandSelectionIndex+1); renderCommandPalette(e.currentTarget.value); }
+        else if(e.key==="ArrowUp"){ e.preventDefault(); commandSelectionIndex=Math.max(0, commandSelectionIndex-1); renderCommandPalette(e.currentTarget.value); }
+        else if(e.key==="Enter"){ e.preventDefault(); runPaletteCommand(commandSelectionIndex); }
+        else if(e.key==="Escape"){ e.preventDefault(); closeCommandPalette(); }
+      });
+      window.addEventListener("keydown",(e)=>{
+        if((e.ctrlKey||e.metaKey) && !e.shiftKey && String(e.key).toLowerCase()==="k"){
+          e.preventDefault();
+          const open=byId("commandPaletteBackdrop")?.classList.contains("show");
+          if(open) closeCommandPalette(); else openCommandPalette();
+        }else if(e.key==="Escape" && byId("commandPaletteBackdrop")?.classList.contains("show")){
+          closeCommandPalette();
+        }
+      }, true);
+      document.querySelectorAll("[data-command-target]").forEach((btn)=>btn.addEventListener("click",()=>byId(btn.getAttribute("data-command-target"))?.click()));
+      document.querySelectorAll("[data-review-view]").forEach((btn)=>btn.addEventListener("click",()=>{
+        const type=btn.getAttribute("data-review-view");
+        addPlot();
+        setPlotViewType(activePlotId, type);
+        setActiveWorkspace("review", { keepTool:true });
+      }));
+      byId("onboardingPrimaryBtn")?.addEventListener("click",(e)=>{
+        const step=e.currentTarget.dataset.step;
+        if(step==="source"){ setActiveWorkspace("explore"); setActiveToolbar("sources"); byId("addSourceBtn")?.click(); }
+        else if(step==="channel"){ setActiveWorkspace("explore"); setActiveToolbar("channels"); byId("addChannelBtn")?.click(); }
+        else byId("loadBtn")?.click();
+      });
+      byId("onboardingExampleBtn")?.addEventListener("click",()=>{
+        setActiveWorkspace("explore");
+        setActiveToolbar("sources");
+        setStatus("Choose the examples folder or example_rocket_test.csv to begin.");
+        byId("addSourceBtn")?.click();
+      });
+      updateOverhaulShell();
     }
 
     async function initialize(){
@@ -30666,6 +30983,7 @@
         try{ await refreshCatalogsForSelections({ onlyWithAddedChannels:true }); }catch{}
       }
       bindToolbarRail();
+      bindOverhaulShell();
       renderAll();
       renderPlotTabs();
       if(latestRows.length){

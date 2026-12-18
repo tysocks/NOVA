@@ -1,0 +1,593 @@
+/* NOVA UI overhaul shell
+ * This layer intentionally sits after the legacy stylesheet. Existing analysis
+ * surfaces remain functional while navigation and workflow chrome migrate.
+ */
+
+:root {
+  --nova-accent-strong: #5e9cff;
+  --nova-accent-soft: rgba(94, 156, 255, 0.14);
+  --nova-success: #55b99d;
+  --nova-warning: #d6a552;
+  --nova-danger: #e06c75;
+  --nova-activity-width: 48px;
+  --nova-context-width: 264px;
+  --nova-header-height: 42px;
+  --nova-status-height: 24px;
+  --nova-focus-ring: 0 0 0 2px var(--nova-view-bg), 0 0 0 4px var(--nova-accent-strong);
+}
+
+html.light-mode {
+  --nova-accent-strong: #316bd8;
+  --nova-accent-soft: rgba(49, 107, 216, 0.11);
+}
+
+.app {
+  background: var(--nova-view-bg);
+}
+
+.sidebar {
+  min-width: var(--nova-activity-width);
+  max-width: 760px;
+  border-right: 1px solid var(--nova-divider);
+  background: var(--nova-sidebar-bg);
+}
+
+.toolbarRail {
+  width: var(--nova-activity-width);
+  flex-basis: var(--nova-activity-width);
+  padding: 7px 0 8px;
+  gap: 3px;
+}
+
+.railBtn {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  border-radius: 7px;
+}
+
+.railBtn.active {
+  color: var(--nova-text);
+  background: var(--nova-accent-soft);
+  box-shadow: none;
+}
+
+.railBtn.active::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  border-radius: 0 2px 2px 0;
+  background: var(--nova-accent-strong);
+}
+
+.railBtn:focus-visible,
+.contextToolButton:focus-visible,
+.workspaceHeaderButton:focus-visible,
+.libraryLaunchButton:focus-visible,
+.commandItem:focus-visible {
+  outline: none;
+  box-shadow: var(--nova-focus-ring);
+}
+
+.railBtn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.railDivider {
+  margin: 5px 0;
+}
+
+.toolbarBody {
+  width: var(--nova-context-width);
+  min-width: 220px;
+  max-width: 560px;
+  background: var(--nova-sidebar-bg);
+}
+
+.workspaceContext {
+  flex: 0 0 auto;
+  padding: 12px 10px 8px;
+  border-bottom: 1px solid var(--nova-divider);
+}
+
+.workspaceContextEyebrow {
+  color: var(--nova-text-dim);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.workspaceContextTitle {
+  margin-top: 3px;
+  color: var(--nova-text);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.contextToolNav {
+  display: none;
+  flex: 0 0 auto;
+  padding: 7px 6px;
+  border-bottom: 1px solid var(--nova-divider);
+  gap: 2px;
+}
+
+.contextToolNav.active {
+  display: grid;
+}
+
+.contextToolButton {
+  width: 100%;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--nova-text-dim);
+  font-size: 0.82rem;
+  text-align: left;
+}
+
+.contextToolButton:hover {
+  color: var(--nova-text);
+  background: var(--nova-hover);
+}
+
+.contextToolButton.active {
+  color: var(--nova-text);
+  background: var(--nova-active);
+}
+
+.contextToolButton svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+}
+
+.toolbarSectionHeader {
+  min-height: 38px;
+  padding: 9px 10px 6px;
+}
+
+.toolbarSectionHeader h3 {
+  font-size: 0.75rem;
+  color: var(--nova-text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+}
+
+.main {
+  position: relative;
+  background: var(--nova-view-bg);
+  transition: margin-right 120ms ease;
+}
+
+.app.inspector-open .main {
+  margin-right: 288px;
+}
+
+#section_options.toolbarSection.active {
+  position: fixed;
+  z-index: 35;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 288px;
+  display: flex;
+  border-left: 1px solid var(--nova-divider);
+  background: var(--nova-sidebar-bg);
+  box-shadow: -10px 0 28px rgba(0, 0, 0, 0.14);
+}
+
+.workspaceHeader {
+  height: var(--nova-header-height);
+  min-height: var(--nova-header-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 10px 0 14px;
+  border-bottom: 1px solid var(--nova-divider);
+  background: color-mix(in srgb, var(--nova-view-bg) 92%, var(--nova-sidebar-bg));
+}
+
+@supports not (background: color-mix(in srgb, black, white)) {
+  .workspaceHeader { background: var(--nova-view-bg); }
+}
+
+.workspaceBreadcrumb {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 7px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.workspaceBreadcrumbRoot {
+  color: var(--nova-text-dim);
+}
+
+.workspaceBreadcrumbSep {
+  color: var(--nova-text-dim);
+  opacity: 0.45;
+}
+
+.workspaceBreadcrumbCurrent {
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--nova-text);
+  font-weight: 500;
+}
+
+.workspaceHeaderContext {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.contextPill {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--nova-divider);
+  border-radius: 999px;
+  color: var(--nova-text-dim);
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+.workspaceHeaderButton {
+  width: auto;
+  height: 28px;
+  min-width: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--nova-divider);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--nova-text-dim);
+  font-size: 0.75rem;
+}
+
+.workspaceHeaderButton:hover {
+  color: var(--nova-text);
+  background: var(--nova-hover);
+}
+
+.workspaceHeaderButton.primary {
+  border-color: transparent;
+  color: white;
+  background: var(--nova-accent-strong);
+  font-weight: 600;
+}
+
+.workspaceHeaderButton.primary:hover {
+  filter: brightness(1.08);
+  background: var(--nova-accent-strong);
+}
+
+.workspaceStage {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.workspaceStage .plotWorkspace {
+  flex: 1 1 auto;
+}
+
+.novaOnboarding {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  pointer-events: none;
+  background: var(--nova-view-bg);
+}
+
+.novaOnboarding.show {
+  display: flex;
+}
+
+.onboardingCard {
+  width: min(640px, 100%);
+  pointer-events: auto;
+}
+
+.onboardingMark {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 16px;
+  border: 1px solid var(--nova-divider);
+  border-radius: 10px;
+  color: var(--nova-accent-strong);
+  background: var(--nova-sidebar-bg);
+}
+
+.onboardingMark svg {
+  width: 21px;
+  height: 21px;
+}
+
+.onboardingCard h1 {
+  margin: 0;
+  color: var(--nova-text);
+  font-size: 1.45rem;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+
+.onboardingCard > p {
+  max-width: 520px;
+  margin: 8px 0 22px;
+  color: var(--nova-text-dim);
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+
+.onboardingSteps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.onboardingStep {
+  position: relative;
+  min-height: 118px;
+  padding: 13px;
+  border: 1px solid var(--nova-divider);
+  border-radius: 8px;
+  background: var(--nova-sidebar-bg);
+}
+
+.onboardingStep.complete {
+  border-color: color-mix(in srgb, var(--nova-success) 45%, var(--nova-divider));
+}
+
+.onboardingStepNumber {
+  width: 21px;
+  height: 21px;
+  display: inline-grid;
+  place-items: center;
+  margin-bottom: 11px;
+  border-radius: 50%;
+  color: var(--nova-text-dim);
+  background: var(--nova-active);
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.onboardingStep.complete .onboardingStepNumber {
+  color: white;
+  background: var(--nova-success);
+}
+
+.onboardingStep strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--nova-text);
+  font-size: 0.8rem;
+}
+
+.onboardingStep span {
+  color: var(--nova-text-dim);
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.onboardingActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.onboardingActions button {
+  width: auto;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 0.76rem;
+}
+
+.statusBar {
+  height: var(--nova-status-height);
+  min-height: var(--nova-status-height);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 10px;
+  border-top: 1px solid var(--nova-divider);
+  color: var(--nova-text-dim);
+  background: var(--nova-sidebar-bg);
+  font-size: 0.67rem;
+  line-height: 1;
+}
+
+.statusBarState {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.statusDot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--nova-success);
+}
+
+.statusBarState.error .statusDot { background: var(--nova-danger); }
+.statusBarState.busy .statusDot { background: var(--nova-warning); }
+.statusBarSpacer { flex: 1 1 auto; }
+.statusBarMetric { white-space: nowrap; }
+
+.workspaceLanding {
+  padding: 12px 10px 18px;
+  overflow-y: auto;
+}
+
+.workspaceLandingIntro {
+  margin: 0 0 12px;
+  color: var(--nova-text-dim);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.libraryLaunchList {
+  display: grid;
+  gap: 3px;
+}
+
+.libraryLaunchButton {
+  width: 100%;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--nova-text);
+  font-size: 0.78rem;
+  text-align: left;
+}
+
+.libraryLaunchButton:hover { background: var(--nova-hover); }
+.libraryLaunchButton span:last-child { color: var(--nova-text-dim); }
+
+.commandPaletteBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: min(16vh, 150px);
+  background: rgba(0, 0, 0, 0.34);
+  backdrop-filter: blur(2px);
+}
+
+.commandPaletteBackdrop.show { display: flex; }
+
+.commandPalette {
+  width: min(560px, calc(100vw - 32px));
+  overflow: hidden;
+  border: 1px solid var(--nova-divider);
+  border-radius: 10px;
+  background: var(--nova-elevated);
+  box-shadow: var(--nova-shadow);
+}
+
+.commandSearchWrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-bottom: 1px solid var(--nova-divider);
+}
+
+.commandSearchWrap svg {
+  width: 17px;
+  height: 17px;
+  color: var(--nova-text-dim);
+}
+
+.commandSearch {
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none !important;
+  font-size: 0.9rem;
+}
+
+.commandList {
+  max-height: 350px;
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.commandItem {
+  width: 100%;
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--nova-text);
+  text-align: left;
+}
+
+.commandItem:hover,
+.commandItem.selected { background: var(--nova-hover); }
+.commandItemLabel { flex: 1 1 auto; font-size: 0.8rem; }
+.commandItemGroup { color: var(--nova-text-dim); font-size: 0.68rem; }
+.commandItem kbd {
+  padding: 2px 5px;
+  border: 1px solid var(--nova-divider);
+  border-radius: 4px;
+  color: var(--nova-text-dim);
+  background: var(--nova-surface);
+  font: inherit;
+  font-size: 0.65rem;
+}
+
+@media (max-width: 980px) {
+  .workspaceHeaderContext .contextPill { display: none; }
+  .toolbarBody { width: 230px; }
+  .app.inspector-open .main { margin-right: 0; }
+  #section_options.toolbarSection.active {
+    top: auto;
+    left: var(--nova-activity-width);
+    width: auto;
+    height: min(52vh, 440px);
+    border-top: 1px solid var(--nova-divider);
+    border-left: 0;
+    box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.2);
+  }
+}
+
+@media (max-width: 760px) {
+  .toolbarBody { position: absolute; z-index: 40; left: var(--nova-activity-width); top: 0; bottom: 0; box-shadow: var(--nova-shadow); }
+  .onboardingSteps { grid-template-columns: 1fr; }
+  .workspaceHeaderButton .buttonLabel { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .railBtn,
+  .contextToolButton,
+  .workspaceHeaderButton,
+  .libraryLaunchButton { transition: color 90ms ease, background-color 90ms ease, border-color 90ms ease; }
+}
