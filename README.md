@@ -280,7 +280,7 @@ Runtime data (not committed): `%LOCALAPPDATA%\NOVA\` — libraries, settings, se
 - **UI changes do not appear** — Fully quit NOVA and start again from the command above. Desktop always starts a new backend; do not leave an old `uvicorn` running on port 8000.
 - **Folder picker does nothing** — Use the desktop app, not the browser. Native dialogs only exist in desktop mode.
 - **File plot is empty or slow** — Confirm ingest finished (status bar) and the original file path still exists. CSV needs a time column (inferred from common names, or any column you pick as **Time Index Channel**) and numeric channels. After changing CSV unit/time options, use **Source → Edit** or **↻** to re-ingest.
-- **CSV units wrong / missing** — Enable **Parse Units from Header** and/or **Parse Units from Row** on the source, save, refresh.
+- **CSV units wrong / missing** — Set **Parse Units** to From Header or From Row on the source, save, then refresh.
 - **Calculated channel missing from plot** — Check the status toast after Plot. Domain errors (e.g. `SQRT` of a negative) produce no finite points and now raise a visible alarm.
 - **Disk use** — Delete `%LOCALAPPDATA%\NOVA\.nova_sessions\` and re-add files.
 - **No databases when adding a source** — Open **File → Databases**, add a catalog or profile, save, retry.

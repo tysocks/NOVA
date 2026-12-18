@@ -413,14 +413,17 @@ def main() -> None:
         if not icon_pix.isNull():
             icon_pix = icon_pix.scaled(390, 390, Qt.KeepAspectRatio, Qt.SmoothTransformation)
             painter = QPainter(splash_pix)
-            painter.drawPixmap((splash_pix.width() - icon_pix.width()) // 2, 34, icon_pix)
+            painter.drawPixmap(
+                (splash_pix.width() - icon_pix.width()) // 2,
+                (splash_pix.height() - icon_pix.height()) // 2,
+                icon_pix,
+            )
             painter.end()
     else:
         splash_pix.fill(Qt.black)
     splash = QSplashScreen(splash_pix)
     if icon_path.exists():
         splash.setWindowIcon(QIcon(str(icon_path)))
-    splash.showMessage("Starting NOVA...", alignment=Qt.AlignCenter | Qt.AlignBottom, color=Qt.white)
     splash.show()
     app.processEvents()
 
