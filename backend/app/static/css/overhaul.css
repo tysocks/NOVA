@@ -11,7 +11,6 @@
   --nova-danger: #e06c75;
   --nova-activity-width: 48px;
   --nova-context-width: 264px;
-  --nova-header-height: 42px;
   --nova-status-height: 24px;
   --nova-focus-ring: 0 0 0 2px var(--nova-view-bg), 0 0 0 4px var(--nova-accent-strong);
 }
@@ -66,7 +65,6 @@ html.light-mode {
 
 .railBtn:focus-visible,
 .contextToolButton:focus-visible,
-.workspaceHeaderButton:focus-visible,
 .libraryLaunchButton:focus-visible,
 .commandItem:focus-visible {
   outline: none;
@@ -76,6 +74,18 @@ html.light-mode {
 .railBtn svg {
   width: 18px;
   height: 18px;
+}
+
+.railBtn.dirty::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--nova-sidebar-bg);
+  border-radius: 50%;
+  background: var(--nova-accent-strong);
 }
 
 .railDivider {
@@ -608,112 +618,6 @@ html.light-mode {
   box-shadow: -10px 0 28px rgba(0, 0, 0, 0.14);
 }
 
-.workspaceHeader {
-  height: var(--nova-header-height);
-  min-height: var(--nova-header-height);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 10px 0 14px;
-  border-bottom: 1px solid var(--nova-divider);
-  background: color-mix(in srgb, var(--nova-view-bg) 92%, var(--nova-sidebar-bg));
-}
-
-@supports not (background: color-mix(in srgb, black, white)) {
-  .workspaceHeader { background: var(--nova-view-bg); }
-}
-
-.workspaceBreadcrumb {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  gap: 7px;
-  font-size: 0.78rem;
-  white-space: nowrap;
-}
-
-.workspaceBreadcrumbRoot {
-  color: var(--nova-text-dim);
-}
-
-.workspaceBreadcrumbSep {
-  color: var(--nova-text-dim);
-  opacity: 0.45;
-}
-
-.workspaceBreadcrumbCurrent {
-  max-width: 340px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--nova-text);
-  font-weight: 500;
-}
-
-.workspaceHeaderContext {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-  min-width: 0;
-  margin-left: auto;
-}
-
-.contextPill {
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  padding: 0 8px;
-  border: 1px solid var(--nova-divider);
-  border-radius: 999px;
-  color: var(--nova-text-dim);
-  font-size: 0.7rem;
-  white-space: nowrap;
-}
-
-.workspaceHeaderButton {
-  width: auto;
-  height: 28px;
-  min-width: 28px;
-  padding: 0 9px;
-  border: 1px solid var(--nova-divider);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--nova-text-dim);
-  font-size: 0.75rem;
-}
-
-.workspaceHeaderButton:hover {
-  color: var(--nova-text);
-  background: var(--nova-hover);
-}
-
-.workspaceHeaderButton.primary {
-  border-color: transparent;
-  color: white;
-  background: var(--nova-accent-strong);
-  font-weight: 600;
-}
-
-.workspaceHeaderButton.primary:hover {
-  filter: brightness(1.08);
-  background: var(--nova-accent-strong);
-}
-
-.workspaceHeaderButton.primary.dirty {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--nova-accent-strong) 24%, transparent);
-}
-
-.workspaceHeaderButton.primary.dirty::before {
-  content: "";
-  width: 5px;
-  height: 5px;
-  margin-right: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.9;
-}
-
 .pageTabBar {
   min-height: 36px;
   flex: 0 0 36px;
@@ -871,6 +775,11 @@ html.light-mode {
 .app.layout-editing .plotTab { cursor: grab; }
 .app.layout-editing .plotTab:active { cursor: grabbing; }
 
+.plotTab.drop-target {
+  color: var(--nova-text);
+  box-shadow: inset 2px 0 var(--nova-accent-strong);
+}
+
 .workspaceStage {
   position: relative;
   flex: 1 1 auto;
@@ -884,122 +793,37 @@ html.light-mode {
   flex: 1 1 auto;
 }
 
-.novaOnboarding {
+.plotEmptyState {
   position: absolute;
   inset: 0;
-  z-index: 8;
-  display: none;
+  display: flex;
   align-items: center;
   justify-content: center;
-  padding: 32px;
+  gap: 7px;
   pointer-events: none;
-  background: var(--nova-view-bg);
-}
-
-.novaOnboarding.show {
-  display: flex;
-}
-
-.onboardingCard {
-  width: min(640px, 100%);
-  pointer-events: auto;
-}
-
-.onboardingMark {
-  width: 38px;
-  height: 38px;
-  display: grid;
-  place-items: center;
-  margin-bottom: 16px;
-  border: 1px solid var(--nova-divider);
-  border-radius: 10px;
-  color: var(--nova-accent-strong);
-  background: var(--nova-sidebar-bg);
-}
-
-.onboardingMark svg {
-  width: 21px;
-  height: 21px;
-}
-
-.onboardingCard h1 {
-  margin: 0;
-  color: var(--nova-text);
-  font-size: 1.45rem;
-  line-height: 1.2;
-  letter-spacing: -0.035em;
-}
-
-.onboardingCard > p {
-  max-width: 520px;
-  margin: 8px 0 22px;
   color: var(--nova-text-dim);
-  font-size: 0.86rem;
-  line-height: 1.55;
+  font-size: 0.7rem;
+  user-select: none;
 }
 
-.onboardingSteps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+.plotEmptyStateType {
+  color: var(--nova-text);
+  font-weight: 550;
 }
 
-.onboardingStep {
-  position: relative;
-  min-height: 118px;
-  padding: 13px;
-  border: 1px solid var(--nova-divider);
-  border-radius: 8px;
-  background: var(--nova-sidebar-bg);
+.plotEmptyStateDivider { opacity: 0.45; }
+
+.plotEmptyStateReady {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
-.onboardingStep.complete {
-  border-color: color-mix(in srgb, var(--nova-success) 45%, var(--nova-divider));
-}
-
-.onboardingStepNumber {
-  width: 21px;
-  height: 21px;
-  display: inline-grid;
-  place-items: center;
-  margin-bottom: 11px;
+.plotEmptyStateDot {
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
-  color: var(--nova-text-dim);
-  background: var(--nova-active);
-  font-size: 0.68rem;
-  font-weight: 600;
-}
-
-.onboardingStep.complete .onboardingStepNumber {
-  color: white;
   background: var(--nova-success);
-}
-
-.onboardingStep strong {
-  display: block;
-  margin-bottom: 4px;
-  color: var(--nova-text);
-  font-size: 0.8rem;
-}
-
-.onboardingStep span {
-  color: var(--nova-text-dim);
-  font-size: 0.72rem;
-  line-height: 1.4;
-}
-
-.onboardingActions {
-  display: flex;
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.onboardingActions button {
-  width: auto;
-  min-height: 30px;
-  padding: 0 12px;
-  border-radius: 6px;
-  font-size: 0.76rem;
 }
 
 .statusBar {
@@ -1155,7 +979,6 @@ html.light-mode {
 }
 
 @media (max-width: 980px) {
-  .workspaceHeaderContext .contextPill { display: none; }
   .toolbarBody { width: 230px; }
   .app.inspector-open .main { margin-right: 0; }
   #section_options.toolbarSection.active {
@@ -1171,13 +994,10 @@ html.light-mode {
 
 @media (max-width: 760px) {
   .toolbarBody { position: absolute; z-index: 40; left: var(--nova-activity-width); top: 0; bottom: 0; box-shadow: var(--nova-shadow); }
-  .onboardingSteps { grid-template-columns: 1fr; }
-  .workspaceHeaderButton .buttonLabel { display: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .railBtn,
   .contextToolButton,
-  .workspaceHeaderButton,
   .libraryLaunchButton { transition: color 90ms ease, background-color 90ms ease, border-color 90ms ease; }
 }

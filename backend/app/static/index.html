@@ -2949,19 +2949,6 @@
     </aside>
     <div class="sidebarResizer" id="sidebarResizer" title="Drag to resize"></div>
     <main class="main">
-      <header class="workspaceHeader">
-        <div class="workspaceBreadcrumb" aria-label="Current location">
-          <span class="workspaceBreadcrumbRoot" id="workspaceBreadcrumbRoot">Explore</span>
-          <span class="workspaceBreadcrumbSep">/</span>
-          <span class="workspaceBreadcrumbCurrent" id="workspaceBreadcrumbCurrent">Sources</span>
-        </div>
-        <div class="workspaceHeaderContext">
-          <span class="contextPill" id="sourceCountPill">0 sources</span>
-          <span class="contextPill" id="channelCountPill">0 channels</span>
-          <button type="button" class="workspaceHeaderButton" id="headerCommandBtn" title="Open commands (Ctrl+K)">Commands</button>
-          <button type="button" class="workspaceHeaderButton primary" id="headerPlotBtn" title="Plot or update (F5)"><span class="buttonLabel">Plot</span><span aria-hidden="true">&nbsp; F5</span></button>
-        </div>
-      </header>
       <div class="pageTabBar" id="pageTabBar">
         <div class="pageTabs" id="workspacePageTabs" role="tablist" aria-label="Analysis pages"></div>
         <button type="button" class="pageTabUtility" id="workspaceAddPageBtn" title="Add page" aria-label="Add page">
@@ -2975,22 +2962,6 @@
       </div>
       <div class="workspaceStage">
         <div class="plotWorkspace" id="plotWorkspace"></div>
-        <div class="novaOnboarding" id="novaOnboarding" aria-live="polite">
-          <div class="onboardingCard">
-            <div class="onboardingMark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19V5M3 19h18"/><path d="m7 15 3-4 3 2 5-7"/></svg></div>
-            <h1>Build your first analysis</h1>
-            <p>Connect data, choose the signals that matter, and render a focused engineering view. NOVA keeps the setup visible as your analysis grows.</p>
-            <div class="onboardingSteps">
-              <div class="onboardingStep" id="onboardingSource"><span class="onboardingStepNumber">1</span><strong>Add a source</strong><span>Connect a folder, file, or catalog containing telemetry.</span></div>
-              <div class="onboardingStep" id="onboardingChannel"><span class="onboardingStepNumber">2</span><strong>Choose channels</strong><span>Select measurements or create a calculated signal.</span></div>
-              <div class="onboardingStep" id="onboardingPlot"><span class="onboardingStepNumber">3</span><strong>Plot and inspect</strong><span>Press F5, then refine ranges, masks, and view options.</span></div>
-            </div>
-            <div class="onboardingActions">
-              <button type="button" class="workspaceHeaderButton primary" id="onboardingPrimaryBtn">Add a source</button>
-              <button type="button" class="workspaceHeaderButton" id="onboardingExampleBtn">Use example data</button>
-            </div>
-          </div>
-        </div>
       </div>
       <footer class="statusBar" aria-label="Analysis status">
         <div class="statusBarState" id="statusBarState"><span class="statusDot"></span><span id="statusBarText">Ready</span></div>
@@ -19172,50 +19143,33 @@
         if(host) renderViewStub(host, p);
       });
     }
+    function renderEmptyPlotState(host, plot){
+      if(!host || !plot) return;
+      try{ destroyChartHost(host); }catch{}
+      const typeLabel=viewTypeLabel(plot.viewType);
+      host.innerHTML=`<div class="plotEmptyState" aria-label="${escAttr(typeLabel)} ready to plot">
+        <span class="plotEmptyStateType">${escapeHtml(typeLabel)}</span>
+        <span class="plotEmptyStateDivider" aria-hidden="true">·</span>
+        <span class="plotEmptyStateReady"><span class="plotEmptyStateDot" aria-hidden="true"></span>Ready to plot</span>
+      </div>`;
+    }
     function renderViewStub(host, plot){
       const type=normalizeViewType(plot.viewType);
       if(type==="parametric"){
         if(!plot.parametric) plot.parametric={ xChannelId:"" };
-        // One-time index picker — only while no index has been chosen for this plot.
         if(!plot.parametric.xChannelId){
-          host.innerHTML=`<div class="plotStub" data-plot-id="${escAttr(plot.id)}">
-            <div class="stubField" style="max-width:360px;margin:24px auto;">
-              <label>Index channel</label>
-              ${channelPickFieldHtml("", `data-param-index id="stub_param_index"`, { extraClass:"formSelectStable" })}
-            </div>
-          </div>`;
-          const commitIndex=(value)=>{
-            const next=channelKeyFromId(value)||String(value||"").trim();
-            if(!next) return;
-            plot.parametric.xChannelId=next;
-            persistFocusedViewSelections();
-            savePlots();
-            if(plot.id===activePlotId){
-              void refreshActivePlotHost({ soft:false });
-              try{ renderOptionsList(); }catch{}
-            }else{
-              void plotRowsForPlot(plot.id, plot.latestRows||[], { preserveUi:false });
-            }
-          };
-          bindParametricIndexPick(
-            host.querySelector("[data-param-index]"),
-            ()=>plot.parametric.xChannelId||"",
-            commitIndex,
-          );
+          renderEmptyPlotState(host, plot);
           return;
         }
-        // Index already chosen — stub should not linger; plot path handles empty data.
-        host.innerHTML="";
+        renderEmptyPlotState(host, plot);
         return;
       }
       if(type==="spectral"){
-        // Fresh / empty spectral looks like Time Scope (blank host).
         if(plot.spectralResult?.series?.length){
           void plotSpectralRows(plot, { preserveUi:false });
           return;
         }
-        try{ destroyChartHost(host); }catch{}
-        host.replaceChildren();
+        renderEmptyPlotState(host, plot);
         return;
       }
       if(type==="summary"){
@@ -19239,7 +19193,7 @@
         host.innerHTML=`<div class="plotStub plotLegendView" style="padding:10px 12px;${legendViewStyleVars(legendOpts)}"><ul class="plotLegendList">${items}</ul></div>`;
         return;
       }
-      host.innerHTML="";
+      renderEmptyPlotState(host, plot);
     }
     async function plotRowsForPlot(plotId, rows, plotOpts={}){
       const prev=drawingPlotId;
@@ -19269,19 +19223,13 @@
         if(p.spectralResult?.series?.length){
           try{ await plotSpectralRows(p, { preserveUi:opts.preserveUi!==false }); }catch(e){ console.warn("[NOVA] spectral refresh", e); }
         }else{
-          try{ destroyChartHost(host); }catch{}
-          host.replaceChildren();
+          renderEmptyPlotState(host, p);
         }
         return;
       }
       const rows=latestRows;
       if(!rows.length){
-        if(vt==="parametric" && !p.parametric?.xChannelId){
-          renderViewStub(host, p);
-          return;
-        }
-        try{ destroyChartHost(host); }catch{}
-        host.replaceChildren();
+        renderEmptyPlotState(host, p);
         return;
       }
       if(vt==="parametric" && !p.parametric?.xChannelId){
@@ -19328,19 +19276,13 @@
           if(p.spectralResult?.series?.length){
             try{ await plotSpectralRows(p, { preserveUi:true }); }catch(e){ console.warn("[NOVA] spectral multi redraw", e); }
           }else{
-            try{ destroyChartHost(host); }catch{}
-            host.replaceChildren();
+            renderEmptyPlotState(host, p);
           }
           continue;
         }
         const rows=(pid===activePlotId)?latestRows:(p.latestRows||[]);
         if(!rows.length){
-          if(vt==="parametric" && !p.parametric?.xChannelId){
-            renderViewStub(host, p);
-            continue;
-          }
-          try{ destroyChartHost(host); }catch{}
-          host.replaceChildren();
+          renderEmptyPlotState(host, p);
           continue;
         }
         if(vt==="parametric" && !p.parametric?.xChannelId){
@@ -19417,6 +19359,99 @@
         window.addEventListener("mouseup", onUp);
       });
     }
+    function pointInsideRect(x, y, rect){
+      return x>=rect.left && x<=rect.right && y>=rect.top && y<=rect.bottom;
+    }
+    function plotTabDropTargetAt(x, y, draggedPlotId){
+      const tabs=[...document.querySelectorAll(".plotTab")];
+      const targetTab=tabs.find((tab)=>tab.dataset.plotId!==draggedPlotId && pointInsideRect(x, y, tab.getBoundingClientRect()));
+      if(targetTab){
+        return { kind:"tab", leafId:targetTab.dataset.leafId, beforeTabId:targetTab.dataset.plotId };
+      }
+      const panes=[...document.querySelectorAll(".plotPane")];
+      const pane=panes.find((candidate)=>pointInsideRect(x, y, candidate.getBoundingClientRect()));
+      if(!pane) return null;
+      const rect=pane.getBoundingClientRect();
+      const tabRect=pane.querySelector(":scope > .plotTabs")?.getBoundingClientRect();
+      if(tabRect && y<=tabRect.bottom){
+        return { kind:"zone", leafId:pane.dataset.leafId, zone:"center" };
+      }
+      const rx=rect.width ? (x-rect.left)/rect.width : 0.5;
+      const ry=rect.height ? (y-rect.top)/rect.height : 0.5;
+      let zone="center";
+      if(rx<0.22) zone="left";
+      else if(rx>0.78) zone="right";
+      else if(ry<0.22) zone="top";
+      else if(ry>0.78) zone="bottom";
+      return { kind:"zone", leafId:pane.dataset.leafId, zone };
+    }
+    function showPlotTabDropTarget(target){
+      document.querySelectorAll(".plotDropZone.active, .plotTab.drop-target").forEach((el)=>el.classList.remove("active", "drop-target"));
+      if(!target) return;
+      if(target.kind==="tab"){
+        [...document.querySelectorAll(".plotTab")].find((tab)=>tab.dataset.plotId===target.beforeTabId)?.classList.add("drop-target");
+        return;
+      }
+      const pane=[...document.querySelectorAll(".plotPane")].find((candidate)=>candidate.dataset.leafId===target.leafId);
+      [...(pane?.querySelectorAll(".plotDropZone")||[])].find((zone)=>zone.dataset.dropZone===target.zone)?.classList.add("active");
+    }
+    function commitPlotTabDrop(drag, target){
+      if(!drag || !target || !drag.plotId || !target.leafId) return;
+      if(target.kind==="tab"){
+        if(drag.fromLeafId===target.leafId) reorderTabInLeaf(target.leafId, drag.plotId, target.beforeTabId);
+        else mergePlotIntoLeaf(target.leafId, drag.plotId, target.beforeTabId);
+      }else if(target.zone==="center"){
+        if(drag.fromLeafId===target.leafId) reorderTabInLeaf(target.leafId, drag.plotId, null);
+        else mergePlotIntoLeaf(target.leafId, drag.plotId, null);
+      }else{
+        splitLeafAtEdge(target.leafId, target.zone, drag.plotId);
+      }
+      afterLayoutMutation(drag.plotId);
+    }
+    function bindPlotTabPointerDrag(tab, plot, leaf){
+      tab.draggable=false;
+      tab.addEventListener("mousedown",(e)=>{
+        if(e.button!==0) return;
+        const startX=e.clientX;
+        const startY=e.clientY;
+        let moving=false;
+        let target=null;
+        const drag={ plotId:plot.id, fromLeafId:leaf.leafId };
+        const cleanup=()=>{
+          window.removeEventListener("mousemove", onMove, true);
+          window.removeEventListener("mouseup", onUp, true);
+          tab.classList.remove("dragging");
+          document.getElementById("plotWorkspace")?.classList.remove("tab-dragging");
+          showPlotTabDropTarget(null);
+          plotTabDrag=null;
+        };
+        const onMove=(ev)=>{
+          if(!moving && Math.hypot(ev.clientX-startX, ev.clientY-startY)<5) return;
+          if(!moving){
+            moving=true;
+            plotTabDrag=drag;
+            tab.classList.add("dragging");
+            document.getElementById("plotWorkspace")?.classList.add("tab-dragging");
+          }
+          ev.preventDefault();
+          target=plotTabDropTargetAt(ev.clientX, ev.clientY, plot.id);
+          showPlotTabDropTarget(target);
+        };
+        const onUp=(ev)=>{
+          if(moving){
+            ev.preventDefault();
+            ev.stopPropagation();
+            tab.dataset.suppressClick="1";
+            setTimeout(()=>{ tab.dataset.suppressClick=""; }, 120);
+          }
+          const finalTarget=moving ? (plotTabDropTargetAt(ev.clientX, ev.clientY, plot.id)||target) : null;
+          cleanup();
+          if(finalTarget) commitPlotTabDrop(drag, finalTarget);
+        };
+        window.addEventListener("mousemove", onMove, true);
+        window.addEventListener("mouseup", onUp, true);
+      });
+    }
     function buildLeafPane(leaf){
       const pane=document.createElement("div");
       pane.className="plotPane"+(leaf.tabs.includes(activePlotId)?" focused":"");
@@ -19437,13 +19472,17 @@
         b.type="button";
         b.className="plotTab"+(p.id===activePlotId?" active":"");
         b.textContent=p.name;
-        // View tabs stay draggable during normal analysis. Layout mode remains
-        // available for splitter resizing and stronger layout affordances.
-        b.draggable=true;
         b.dataset.plotId=p.id;
         b.dataset.leafId=leaf.leafId;
         if(p.id===activePlotId) activeBtn=b;
-        b.onclick=(e)=>{ e.stopPropagation(); switchPlot(p.id); };
+        b.onclick=(e)=>{
+          e.stopPropagation();
+          if(b.dataset.suppressClick==="1"){
+            b.dataset.suppressClick="";
+            return;
+          }
+          switchPlot(p.id);
+        };
         b.ondblclick=(e)=>{ e.stopPropagation(); renamePlot(p.id); };
         b.oncontextmenu=(e)=>{
           e.preventDefault();
@@ -19454,36 +19493,7 @@
             {label:"Close", action:()=>closePlot(p.id)},
           ]);
         };
-        b.addEventListener("dragstart",(e)=>{
-          plotTabDrag={ plotId:p.id, fromLeafId:leaf.leafId };
-          b.classList.add("dragging");
-          document.getElementById("plotWorkspace")?.classList.add("tab-dragging");
-          try{ e.dataTransfer.setData("text/plain", p.id); e.dataTransfer.effectAllowed="move"; }catch{}
-        });
-        b.addEventListener("dragend",()=>{
-          plotTabDrag=null;
-          b.classList.remove("dragging");
-          document.getElementById("plotWorkspace")?.classList.remove("tab-dragging");
-          document.querySelectorAll(".plotDropZone.active").forEach((z)=>z.classList.remove("active"));
-        });
-        b.addEventListener("dragover",(e)=>{
-          if(!plotTabDrag) return;
-          e.preventDefault();
-          e.stopPropagation();
-        });
-        b.addEventListener("drop",(e)=>{
-          if(!plotTabDrag) return;
-          e.preventDefault();
-          e.stopPropagation();
-          const dragId=plotTabDrag.plotId;
-          if(!dragId || dragId===p.id) return;
-          if(plotTabDrag.fromLeafId===leaf.leafId){
-            reorderTabInLeaf(leaf.leafId, dragId, p.id);
-          }else{
-            mergePlotIntoLeaf(leaf.leafId, dragId, p.id);
-          }
-          afterLayoutMutation(dragId);
-        });
+        bindPlotTabPointerDrag(b, p, leaf);
         tabs.appendChild(b);
       });
       const add=document.createElement("button");
@@ -19515,8 +19525,9 @@
         host.dataset.plotId=activeId;
         if(activeId===activePlotId) host.dataset.activeHost="1";
       }
-      if(activePlot && isStubViewType(activePlot.viewType)){
-        renderViewStub(host, activePlot);
+      if(activePlot){
+        if(isStubViewType(activePlot.viewType)) renderViewStub(host, activePlot);
+        else if(!(activePlot.latestRows||[]).length) renderEmptyPlotState(host, activePlot);
       }
       observePlotHostResize(host);
       content.appendChild(host);
@@ -19527,26 +19538,6 @@
         const z=document.createElement("div");
         z.className=`plotDropZone ${zone}`;
         z.dataset.dropZone=zone;
-        z.addEventListener("dragenter",(e)=>{ e.preventDefault(); z.classList.add("active"); });
-        z.addEventListener("dragleave",()=>z.classList.remove("active"));
-        z.addEventListener("dragover",(e)=>{ e.preventDefault(); e.dataTransfer.dropEffect="move"; z.classList.add("active"); });
-        z.addEventListener("drop",(e)=>{
-          e.preventDefault();
-          e.stopPropagation();
-          z.classList.remove("active");
-          const dragId=plotTabDrag?.plotId;
-          if(!dragId) return;
-          if(zone==="center"){
-            if(plotTabDrag.fromLeafId===leaf.leafId){
-              reorderTabInLeaf(leaf.leafId, dragId, null);
-            }else{
-              mergePlotIntoLeaf(leaf.leafId, dragId, null);
-            }
-          }else{
-            splitLeafAtEdge(leaf.leafId, zone, dragId);
-          }
-          afterLayoutMutation(dragId);
-        });
         dropLayer.appendChild(z);
       });
       content.appendChild(dropLayer);
@@ -31471,17 +31462,6 @@
     }
 
     function updateOverhaulShell(){
-      const workspace=WORKSPACE_CONFIG[currentWorkspace]||WORKSPACE_CONFIG.explore;
-      const root=byId("workspaceBreadcrumbRoot");
-      const current=byId("workspaceBreadcrumbCurrent");
-      if(root) root.textContent=workspace.label;
-      if(current) current.textContent=TOOL_LABELS[activeToolbar]||getActivePage()?.name||"Workspace";
-      const sourceCount=effectiveSelectedSourceIds().length || state.sources.length || 0;
-      const channelCount=addedChannelIds.size||0;
-      const sourcePill=byId("sourceCountPill");
-      const channelPill=byId("channelCountPill");
-      if(sourcePill) sourcePill.textContent=`${sourceCount} source${sourceCount===1?"":"s"}`;
-      if(channelPill) channelPill.textContent=`${channelCount} channel${channelCount===1?"":"s"}`;
       const selectionMetric=byId("statusSelectionMetric");
       if(selectionMetric){
         const testCount=effectiveSelectedTestIds().length;
@@ -31489,26 +31469,12 @@
       }
       const rowsMetric=byId("statusRowsMetric");
       if(rowsMetric) rowsMetric.textContent=`${Number(latestRows?.length||0).toLocaleString()} rows`;
-      const onboarding=byId("novaOnboarding");
-      const hasSource=state.sources.length>0 || state.databases.length>0;
-      const hasChannels=addedChannelIds.size>0;
       const hasPlot=Boolean(latestRows?.length);
-      if(onboarding) onboarding.classList.toggle("show", !hasPlot && currentWorkspace!=="libraries" && currentWorkspace!=="review");
-      byId("onboardingSource")?.classList.toggle("complete", hasSource);
-      byId("onboardingChannel")?.classList.toggle("complete", hasChannels);
-      byId("onboardingPlot")?.classList.toggle("complete", hasPlot);
-      const primary=byId("onboardingPrimaryBtn");
-      if(primary){
-        primary.textContent=!hasSource?"Add a source":!hasChannels?"Choose channels":"Plot analysis";
-        primary.dataset.step=!hasSource?"source":!hasChannels?"channel":"plot";
-      }
-      const plotButton=byId("headerPlotBtn");
+      const plotButton=byId("loadBtn");
       const dirty=Boolean(hasPlot && getActivePlot()?._renderSignature && getActivePlot()._renderSignature!==analysisSelectionSignature());
-      const plotLabel=plotButton?.querySelector(".buttonLabel");
-      if(plotLabel) plotLabel.textContent=hasPlot?"Update":"Plot";
       if(plotButton){
         plotButton.classList.toggle("dirty", dirty);
-        plotButton.title=dirty?"Selections changed — update the active view":"Plot or update the active view";
+        plotButton.title=dirty?"Selections changed — plot or update (F5)":"Plot or update (F5)";
         plotButton.setAttribute("aria-label", plotButton.title);
       }
     }
@@ -31572,8 +31538,6 @@
 
     function bindOverhaulShell(){
       byId("commandPaletteBtn")?.addEventListener("click", openCommandPalette);
-      byId("headerCommandBtn")?.addEventListener("click", openCommandPalette);
-      byId("headerPlotBtn")?.addEventListener("click",()=>byId("loadBtn")?.click());
       byId("workspaceAddPageBtn")?.addEventListener("click", addPage);
       byId("layoutModeBtn")?.addEventListener("click",()=>setLayoutEditing(!layoutEditing));
       byId("closeInspectorBtn")?.addEventListener("click",()=>{
@@ -31622,18 +31586,6 @@
         setPlotViewType(activePlotId, type);
         setActiveWorkspace("review", { keepTool:true });
       }));
-      byId("onboardingPrimaryBtn")?.addEventListener("click",(e)=>{
-        const step=e.currentTarget.dataset.step;
-        if(step==="source"){ setActiveWorkspace("explore"); setActiveToolbar("sources"); byId("addSourceBtn")?.click(); }
-        else if(step==="channel"){ setActiveWorkspace("explore"); setActiveToolbar("channels"); byId("addChannelBtn")?.click(); }
-        else byId("loadBtn")?.click();
-      });
-      byId("onboardingExampleBtn")?.addEventListener("click",()=>{
-        setActiveWorkspace("explore");
-        setActiveToolbar("sources");
-        setStatus("Choose the examples folder or example_rocket_test.csv to begin.");
-        byId("addSourceBtn")?.click();
-      });
       updateOverhaulShell();
     }
 

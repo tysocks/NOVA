@@ -11,7 +11,7 @@ def test_overhaul_stylesheet_is_served_as_css() -> None:
 
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/css")
-    assert ".workspaceHeader" in response.text
+    assert ".pageTabBar" in response.text
 
 
 def test_css_route_rejects_missing_assets() -> None:
@@ -33,8 +33,11 @@ def test_overhaul_explore_and_analysis_surfaces_are_mounted() -> None:
     assert 'data-toolbar="layers"' in response.text
     assert 'id="workspacePageTabs"' in response.text
     assert 'id="layoutModeBtn"' in response.text
-    assert "b.draggable=true" in response.text
-    assert 'if(!layoutEditing){ e.preventDefault(); return; }' not in response.text
+    assert "bindPlotTabPointerDrag(b, p, leaf)" in response.text
+    assert "tab.draggable=false" in response.text
+    assert 'class="workspaceHeader"' not in response.text
+    assert 'id="novaOnboarding"' not in response.text
+    assert "Ready to plot" in response.text
     assert "z.dataset.dropZone=zone" in response.text
 
 
@@ -47,6 +50,7 @@ def test_overhaul_css_includes_channel_and_layer_components() -> None:
     assert ".analysisLayersList" in response.text
     assert ".layerAction" in response.text
     assert ".layerInspector" in response.text
-    assert ".workspaceHeaderButton.primary.dirty" in response.text
+    assert ".railBtn.dirty::after" in response.text
+    assert ".plotEmptyState" in response.text
     assert ".workspacePageTab" in response.text
     assert ".app.layout-editing .plotPane" in response.text
