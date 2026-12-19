@@ -33,6 +33,9 @@ def test_overhaul_explore_and_analysis_surfaces_are_mounted() -> None:
     assert 'data-toolbar="layers"' in response.text
     assert 'id="workspacePageTabs"' in response.text
     assert 'id="layoutModeBtn"' in response.text
+    assert "b.draggable=true" in response.text
+    assert 'if(!layoutEditing){ e.preventDefault(); return; }' not in response.text
+    assert "z.dataset.dropZone=zone" in response.text
 
 
 def test_overhaul_css_includes_channel_and_layer_components() -> None:

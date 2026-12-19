@@ -857,7 +857,8 @@ html.light-mode {
   background: color-mix(in srgb, var(--nova-accent-strong) 13%, transparent);
 }
 
-.app:not(.layout-editing) .plotTab { cursor: default; }
+.app:not(.layout-editing) .plotTab { cursor: grab; }
+.app:not(.layout-editing) .plotTab:active { cursor: grabbing; }
 .app:not(.layout-editing) .plotSplitter {
   pointer-events: none;
   cursor: default;

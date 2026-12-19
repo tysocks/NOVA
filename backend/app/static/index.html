@@ -18541,8 +18541,7 @@
         const label=button.querySelector("span");
         if(label) label.textContent=layoutEditing?"Done":"Layout";
       }
-      document.querySelectorAll(".plotTab").forEach((tab)=>{ tab.draggable=layoutEditing; });
-      if(!silent) setStatus(layoutEditing?"Layout mode: drag view tabs to split or reorder tiles.":"Layout saved. Analysis interactions restored.");
+      if(!silent) setStatus(layoutEditing?"Layout mode: drag view tabs or resize tile splitters.":"Layout saved. View tabs remain draggable.");
     }
     function renderWorkspacePageTabs(){
       const root=byId("workspacePageTabs");
@@ -19438,7 +19437,9 @@
         b.type="button";
         b.className="plotTab"+(p.id===activePlotId?" active":"");
         b.textContent=p.name;
-        b.draggable=layoutEditing;
+        // View tabs stay draggable during normal analysis. Layout mode remains
+        // available for splitter resizing and stronger layout affordances.
+        b.draggable=true;
         b.dataset.plotId=p.id;
         b.dataset.leafId=leaf.leafId;
         if(p.id===activePlotId) activeBtn=b;
@@ -19454,7 +19455,6 @@
           ]);
         };
         b.addEventListener("dragstart",(e)=>{
-          if(!layoutEditing){ e.preventDefault(); return; }
           plotTabDrag={ plotId:p.id, fromLeafId:leaf.leafId };
           b.classList.add("dragging");
           document.getElementById("plotWorkspace")?.classList.add("tab-dragging");
@@ -19526,6 +19526,7 @@
       ["left","right","top","bottom","center"].forEach((zone)=>{
         const z=document.createElement("div");
         z.className=`plotDropZone ${zone}`;
+        z.dataset.dropZone=zone;
         z.addEventListener("dragenter",(e)=>{ e.preventDefault(); z.classList.add("active"); });
         z.addEventListener("dragleave",()=>z.classList.remove("active"));
         z.addEventListener("dragover",(e)=>{ e.preventDefault(); e.dataTransfer.dropEffect="move"; z.classList.add("active"); });
