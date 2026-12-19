@@ -432,35 +432,158 @@ html.light-mode {
   min-height: 38px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: 4px 6px;
-  border: 0;
+  border: 1px solid transparent;
   border-radius: 5px;
   background: transparent;
   color: var(--nova-text);
   text-align: left;
+  cursor: default;
 }
 
 .layerRow:hover { background: var(--nova-hover); }
-.layerState {
-  width: 7px;
-  height: 7px;
-  flex: 0 0 7px;
-  border: 1px solid var(--nova-text-dim);
-  border-radius: 50%;
-  opacity: 0.55;
+.layerRow:focus-visible {
+  outline: 1px solid var(--nova-accent-strong);
+  outline-offset: -1px;
 }
-.layerRow.active .layerState {
-  border-color: var(--nova-accent-strong);
-  background: var(--nova-accent-strong);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--nova-accent-strong) 16%, transparent);
-  opacity: 1;
+.layerRow.selected {
+  border-color: color-mix(in srgb, var(--nova-accent-strong) 46%, var(--nova-divider));
+  background: color-mix(in srgb, var(--nova-accent-strong) 10%, transparent);
 }
-.layerCopy { min-width: 0; display: grid; gap: 1px; }
+.layerRow.hidden .layerCopy { opacity: 0.52; }
+.layerRow.locked .layerName::after {
+  content: "Locked";
+  margin-left: 6px;
+  color: var(--nova-text-dim);
+  font-size: 0.58rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.layerCopy { min-width: 0; flex: 1 1 auto; display: grid; gap: 1px; }
 .layerName,
 .layerMeta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .layerName { font-size: 0.75rem; }
 .layerMeta { color: var(--nova-text-dim); font-size: 0.64rem; text-transform: capitalize; }
+
+.layerActions {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.layerRow:hover .layerActions,
+.layerRow:focus-within .layerActions,
+.layerRow.selected .layerActions {
+  opacity: 1;
+  pointer-events: auto;
+}
+.layerAction {
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: var(--nova-text-dim);
+  background: transparent;
+}
+.layerAction:hover:not(:disabled),
+.layerAction.active { color: var(--nova-text); background: var(--nova-active); }
+.layerAction.danger:hover:not(:disabled) { color: var(--nova-danger, #e06c75); }
+.layerAction:disabled { opacity: 0.28; }
+.layerAction svg { width: 14px; height: 14px; }
+.layerVisibility { opacity: 0.78; }
+.layerRow.hidden .layerVisibility { opacity: 0.48; }
+
+.inspectorCloseBtn svg { width: 13px; height: 13px; }
+
+.layerInspector {
+  display: grid;
+  gap: 5px;
+  padding: 11px 12px 16px;
+}
+.layerInspectorEyebrow {
+  color: var(--nova-accent-strong);
+  font-size: 0.64rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.layerInspectorTitle {
+  overflow: hidden;
+  color: var(--nova-text);
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.layerInspectorMeta {
+  color: var(--nova-text-dim);
+  font-size: 0.7rem;
+  line-height: 1.4;
+}
+.layerInspectorSection {
+  display: grid;
+  gap: 6px;
+  margin-top: 15px;
+  padding-top: 13px;
+  border-top: 1px solid var(--nova-divider);
+}
+.layerInspectorSection label,
+.layerInspectorGrid label {
+  color: var(--nova-text-dim);
+  font-size: 0.68rem;
+  font-weight: 550;
+}
+.layerInspector .objPropControl {
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--nova-divider);
+  border-radius: 5px;
+  color: var(--nova-text);
+  background: var(--nova-view-bg);
+  font: inherit;
+  font-size: 0.73rem;
+}
+.layerInspector .objPropControl:focus {
+  border-color: var(--nova-accent-strong);
+  outline: 0;
+}
+.layerInspectorGrid {
+  display: grid;
+  grid-template-columns: minmax(64px, auto) 1fr;
+  align-items: center;
+  gap: 7px 10px;
+  margin-top: 9px;
+}
+.layerInspectorActions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 5px;
+  margin-top: 14px;
+}
+.layerInspectorActions button {
+  height: 30px;
+  border: 1px solid var(--nova-divider);
+  border-radius: 5px;
+  color: var(--nova-text);
+  background: var(--nova-surface);
+  font: inherit;
+  font-size: 0.72rem;
+  text-align: left;
+  padding: 0 9px;
+}
+.layerInspectorActions button:hover:not(:disabled) { background: var(--nova-hover); }
+.layerInspectorActions button.danger { color: var(--nova-danger, #e06c75); }
+.layerInspectorActions button:disabled { opacity: 0.38; }
 
 .main {
   position: relative;

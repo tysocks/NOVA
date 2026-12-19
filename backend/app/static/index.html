@@ -2889,7 +2889,12 @@
         </section>
         <section class="toolbarSection" data-section="options" id="section_options">
           <div class="toolbarSectionHeader">
-            <h3>Inspector</h3>
+            <h3 id="inspectorTitle">Inspector</h3>
+            <div class="headerBtns">
+              <button id="closeInspectorBtn" class="addBtn inspectorCloseBtn" type="button" title="Close inspector" aria-label="Close inspector">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3.4 2.5 8 7.1l4.6-4.6.9.9L8.9 8l4.6 4.6-.9.9L8 8.9l-4.6 4.6-.9-.9L7.1 8 2.5 3.4l.9-.9z"/></svg>
+              </button>
+            </div>
           </div>
           <div id="optionsList" class="list"></div>
           <div class="toolbarPlaceholder" id="optionsPlaceholder">Select a plot to edit its properties.</div>
@@ -3149,6 +3154,7 @@
     let collapsedRangeSourceIds = new Set();
     let rangeSourceCollapseSeeded = new Set();
     let selectedRangeKeys = new Set();
+    let activeLayerSelection = null;
     let rangeSiblingOrder = new Map(); // `${sourceId}|${parentKey}` -> [range_id, ...]
     let selectedSourceIds = new Set(), selectedDatabaseIds = new Set(), selectedTestIds = new Set(), selectedChannelIds = new Set(), selectedMaskIds = new Set();
     let addedTestIds = new Set(), addedChannelIds = new Set();
@@ -6969,6 +6975,7 @@
         if(!inArea) return null;
         for(let i=state.overlays.length-1;i>=0;i-=1){
           const o = state.overlays[i];
+          if(o?.locked===true || o?.visible===false) continue;
           const yKey = o.yAxisKey || "yaxis";
           if(o.type === "ruler"){
             const p0=dataToPx(chart,o.x0,o.y0,yKey), p1=dataToPx(chart,o.x1,o.y1,yKey);
@@ -10368,7 +10375,7 @@
         src.timeRef=DEFAULT_TIME_REF;
       });
     }
-    function loadState() { try { const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); const toolbar = Object.prototype.hasOwnProperty.call(s, "activeToolbar") ? s.activeToolbar : "sources"; state = { sources:s.sources || [], databases:s.databases || [], masks:s.masks || [], calculatedChannels:migrateCalculatedChannels(s.calculatedChannels || []), channelAliases:migrateChannelAliases(s.channelAliases || []), channelLabels:(s.channelLabels && typeof s.channelLabels==="object" && !Array.isArray(s.channelLabels))?s.channelLabels:{}, freqOverrides:s.freqOverrides || {}, unitOverrides:s.unitOverrides || {}, collapsed:s.collapsed || {}, activeToolbar: toolbar, sourceTreeExpanded: Array.isArray(s.sourceTreeExpanded)?s.sourceTreeExpanded:[] }; migrateLegacyTimeRef(state.sources, s.t0Mode); plotTimeMode=DEFAULT_TIME_REF; if(s.appearance) appearance={...appearance,...s.appearance}; selectedSourceIds = new Set(s.selectedSourceIds || []); selectedDatabaseIds = new Set(s.selectedDatabaseIds || []); selectedTestIds = new Set(s.selectedTestIds || []); selectedChannelIds = migrateChannelKeySet(s.selectedChannelIds || []); selectedMaskIds = new Set(s.selectedMaskIds || (s.masks || []).map((m)=>m.id)); addedTestIds = new Set(s.addedTestIds || []); addedChannelIds = migrateChannelKeySet(s.addedChannelIds || []); previewVisible = Boolean(s.previewVisible); activeToolbar = state.activeToolbar ?? null; if(activeToolbar && !["sources","channels","masks","ranges","objects","options","pages","layers","review","libraries","ingestion"].includes(activeToolbar)) activeToolbar="sources"; sourceTreeExpanded = new Set(state.sourceTreeExpanded || s.sourceTreeExpanded || []); } catch {} }
+    function loadState() { try { const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); const toolbar = Object.prototype.hasOwnProperty.call(s, "activeToolbar") ? s.activeToolbar : "sources"; state = { sources:s.sources || [], databases:s.databases || [], masks:s.masks || [], calculatedChannels:migrateCalculatedChannels(s.calculatedChannels || []), channelAliases:migrateChannelAliases(s.channelAliases || []), channelLabels:(s.channelLabels && typeof s.channelLabels==="object" && !Array.isArray(s.channelLabels))?s.channelLabels:{}, freqOverrides:s.freqOverrides || {}, unitOverrides:s.unitOverrides || {}, collapsed:s.collapsed || {}, analysisLayerState:(s.analysisLayerState && typeof s.analysisLayerState==="object" && !Array.isArray(s.analysisLayerState))?s.analysisLayerState:{}, activeToolbar: toolbar, sourceTreeExpanded: Array.isArray(s.sourceTreeExpanded)?s.sourceTreeExpanded:[] }; migrateLegacyTimeRef(state.sources, s.t0Mode); plotTimeMode=DEFAULT_TIME_REF; if(s.appearance) appearance={...appearance,...s.appearance}; selectedSourceIds = new Set(s.selectedSourceIds || []); selectedDatabaseIds = new Set(s.selectedDatabaseIds || []); selectedTestIds = new Set(s.selectedTestIds || []); selectedChannelIds = migrateChannelKeySet(s.selectedChannelIds || []); selectedMaskIds = new Set(s.selectedMaskIds || (s.masks || []).map((m)=>m.id)); addedTestIds = new Set(s.addedTestIds || []); addedChannelIds = migrateChannelKeySet(s.addedChannelIds || []); previewVisible = Boolean(s.previewVisible); activeToolbar = state.activeToolbar ?? null; if(activeToolbar && !["sources","channels","masks","ranges","objects","options","pages","layers","review","libraries","ingestion"].includes(activeToolbar)) activeToolbar="sources"; sourceTreeExpanded = new Set(state.sourceTreeExpanded || s.sourceTreeExpanded || []); } catch {} }
     const MODAL_SIZE_CLASSES=["modalScale","modalSourceForm","modalAliasForm","modalRangeDef","modalChannels","modalDbSource","modalNarrow","modalMask","modalCompact","modalExport","modalIngest"];
     const WF={ floating:true };
     const WF_CHANNELS={ floating:true, size:"modalChannels", compact:true };
@@ -24252,6 +24259,7 @@
         const bounds=rangePlotXBounds(r, rows);
         if(!bounds) return null;
         const fill=r.color||"rgba(59,130,246,0.18)";
+        const highlighted=(!drawing || drawing.id===activePlotId) && activeLayerSelection?.kind==="range" && activeLayerSelection?.id===rangeIdentityKey(r);
         const fillcolor = fill.startsWith("#")
           ? `${fill}2e`
           : fill;
@@ -24264,7 +24272,7 @@
           y0:0,
           y1:1,
           fillcolor,
-          line:{ width:0 },
+          line:{ width:highlighted?1.5:0, color:r.color||"#6da8ff" },
           layer:"below",
           name:`range:${r.range_id}`,
         };
@@ -24295,10 +24303,14 @@
       }
     }
     async function deleteUnifiedRange(item){
-      if(!item) return;
+      if(!item) return false;
+      if(state.analysisLayerState?.[`range:${rangeIdentityKey(item)}`]?.locked===true){
+        setStatus("Unlock the range layer before deleting it.", true);
+        return false;
+      }
       if(isSourceRange(item)){
         setStatus("Source ranges cannot be deleted.", true);
-        return;
+        return false;
       }
       const body={
         artifact_id: item.artifact_id || null,
@@ -24318,10 +24330,11 @@
         let msg=`Delete failed (${r.status})`;
         try{ const e=await r.json(); if(e.detail) msg=typeof e.detail==="string"?e.detail:JSON.stringify(e.detail);}catch{}
         setStatus(msg, true);
-        return;
+        return false;
       }
       await refreshCatalogRanges();
       setStatus("Range deleted.");
+      return true;
     }
     function openCreateRangeFromPlot(){
       const span=latestRegionTimeSpan() || plotVisibleTimeSpan();
@@ -24333,6 +24346,10 @@
     }
     async function openCreateRangeModal(opts={}){
       const edit=opts.edit || null;
+      if(edit && state.analysisLayerState?.[`range:${rangeIdentityKey(edit)}`]?.locked===true){
+        setStatus("Unlock the range layer before editing it.", true);
+        return;
+      }
       const editingSourceRange=isSourceRange(edit);
       let targets=Array.isArray(opts.targets) && opts.targets.length
         ? opts.targets.slice()
@@ -24642,9 +24659,12 @@
           overlayIds.push(key.slice(8));
         }
       });
-      if(overlayIds.length && analysis?.overlays){
-        const drop=new Set(overlayIds);
-        analysis.overlays=analysis.overlays.filter((o)=>!drop.has(o.id));
+      const lockedOverlayIds=new Set((analysis?.overlays||[]).filter((overlay)=>overlay.locked===true).map((overlay)=>String(overlay.id||"")));
+      const deletableOverlayIds=overlayIds.filter((id)=>!lockedOverlayIds.has(String(id)));
+      const selectedLockedCount=overlayIds.length-deletableOverlayIds.length;
+      if(deletableOverlayIds.length && analysis?.overlays){
+        const drop=new Set(deletableOverlayIds);
+        analysis.overlays=analysis.overlays.filter((o)=>!drop.has(String(o.id||"")));
         PlotAnalysisTools.restoreAfterDraw();
         savePlots();
       }
@@ -24655,7 +24675,10 @@
       selectedObjectKeys.clear();
       lastClickedObjectIndex=-1;
       renderObjectsList();
-      setStatus(traceIdxs.length+overlayIds.length>1 ? "Deleted selected objects." : "Deleted object.");
+      const deleted=traceIdxs.length+deletableOverlayIds.length;
+      if(selectedLockedCount && !deleted) setStatus("Locked objects were not deleted.", true);
+      else if(selectedLockedCount) setStatus(`Deleted ${deleted} object${deleted===1?"":"s"}; locked objects were kept.`);
+      else setStatus(deleted>1 ? "Deleted selected objects." : "Deleted object.");
     }
     function applyObjectSelection(flatKeys, clickIndex, ev){
       const key=flatKeys[clickIndex];
@@ -25191,6 +25214,9 @@
       const list=byId("optionsList");
       const ph=byId("optionsPlaceholder");
       if(!list) return;
+      if(activeLayerSelection && renderLayerInspector(list, ph)) return;
+      const inspectorTitle=byId("inspectorTitle");
+      if(inspectorTitle) inspectorTitle.textContent="Inspector";
       const plot=getActivePlot();
       if(!plot){
         list.innerHTML="";
@@ -26074,6 +26100,10 @@
       syncIcon();
     }
     function openOverlayStyleModal(o){
+      if(o?.locked===true){
+        setStatus("Unlock the object before editing it.", true);
+        return;
+      }
       const analysis=getActivePlot()?.analysis;
       if(!analysis) return;
       const shape=overlayShapeKind(o);
@@ -26881,49 +26911,204 @@
       }
     }
 
+    const layerLockOpenSvg=`<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M5.2 7V5.4a2.8 2.8 0 0 1 5.2-1.45l-1.1.65a1.55 1.55 0 0 0-2.85.8V7H13v6.5H3V7h2.2zm-.9 1.25v4h7.4v-4H4.3z"/></svg>`;
+    const layerLockClosedSvg=`<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M5.2 7V5.2a2.8 2.8 0 1 1 5.6 0V7H13v6.5H3V7h2.2zm1.25 0h3.1V5.2a1.55 1.55 0 0 0-3.1 0V7zM4.3 8.25v4h7.4v-4H4.3z"/></svg>`;
+    const layerRenameSvg=`<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="m11.8 2.2 2 2-7.9 7.9-3 .8.8-3 8.1-7.7zM2.5 14h11v1.2h-11V14z"/></svg>`;
+    const layerTrashSvg=`<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M5.5 2h5l.5 1.5h3v1.2H2V3.5h3L5.5 2zm-1.7 4h8.4l-.5 8H4.3l-.5-8zm2.1 1.2.2 5.5h1.2l-.2-5.5H5.9zm3 0-.2 5.5h1.2l.2-5.5H8.9z"/></svg>`;
+
+    function rangeLayerPresentation(id){
+      state.analysisLayerState=state.analysisLayerState||{};
+      const key=`range:${id}`;
+      if(!state.analysisLayerState[key]) state.analysisLayerState[key]={};
+      return state.analysisLayerState[key];
+    }
+
+    function analysisLayerDescriptor(kind, id){
+      const key=String(id||"");
+      if(kind==="mask"){
+        const raw=(state.masks||[]).find((mask)=>String(mask.id||"")===key);
+        if(!raw) return null;
+        return { kind, id:key, raw, label:maskDisplayName(raw), meta:raw.kind==="range"?"Range mask":"Channel mask", active:selectedMaskIds.has(raw.id), locked:raw.locked===true };
+      }
+      if(kind==="range"){
+        const raw=(catalogRanges||[]).find((range)=>rangeIdentityKey(range)===key);
+        if(!raw || isSourceRange(raw)) return null;
+        const presentation=rangeLayerPresentation(key);
+        return { kind, id:key, raw, presentation, label:presentation.name||raw.name||raw.label||`Range ${raw.range_id}`, meta:[formatRangeStamp(raw.start_time||""), formatRangeStamp(raw.end_time||"")].filter(Boolean).join(" → "), active:selectedRangeKeys.has(key), locked:presentation.locked===true };
+      }
+      if(kind==="object"){
+        const raw=getActivePlot()?.analysis?.overlays?.find((overlay)=>String(overlay.id||"")===key);
+        if(!raw) return null;
+        return { kind, id:key, raw, label:overlayLabel(raw), meta:overlayCategory(raw), active:raw.visible!==false, locked:raw.locked===true };
+      }
+      return null;
+    }
+
+    function persistAnalysisLayerChanges({ plots=false }={}){
+      persistFocusedViewSelections();
+      saveStateDeferred();
+      if(plots) savePlotsDeferred();
+      updateOverhaulShell();
+    }
+
+    function setAnalysisLayerVisibility(kind, id, visible){
+      const layer=analysisLayerDescriptor(kind,id);
+      if(!layer) return;
+      if(kind==="mask"){
+        if(visible) selectedMaskIds.add(layer.raw.id); else selectedMaskIds.delete(layer.raw.id);
+        persistAnalysisLayerChanges();
+      }else if(kind==="range"){
+        if(visible) selectedRangeKeys.add(layer.id); else selectedRangeKeys.delete(layer.id);
+        persistAnalysisLayerChanges();
+        void applyRangeOverlaysToPlot();
+      }else{
+        layer.raw.visible=Boolean(visible);
+        PlotAnalysisTools.restoreAfterDraw();
+        persistAnalysisLayerChanges({ plots:true });
+      }
+      renderAnalysisLayers();
+      renderOptionsList();
+      if(kind==="object") renderObjectsList();
+    }
+
+    function setAnalysisLayerLocked(kind, id, locked){
+      const layer=analysisLayerDescriptor(kind,id);
+      if(!layer) return;
+      if(kind==="range") layer.presentation.locked=Boolean(locked);
+      else layer.raw.locked=Boolean(locked);
+      persistAnalysisLayerChanges({ plots:kind==="object" });
+      renderAnalysisLayers();
+      renderOptionsList();
+    }
+
+    function setAnalysisLayerName(kind, id, value){
+      const layer=analysisLayerDescriptor(kind,id);
+      const name=String(value||"").trim();
+      if(!layer || layer.locked || !name) return;
+      if(kind==="range") layer.presentation.name=name;
+      else layer.raw.name=name;
+      persistAnalysisLayerChanges({ plots:kind==="object" });
+      renderAll();
+    }
+
+    function renameAnalysisLayer(kind, id){
+      const layer=analysisLayerDescriptor(kind,id);
+      if(!layer || layer.locked) return;
+      const next=prompt(`Rename ${kind}`, layer.label);
+      if(next!==null) setAnalysisLayerName(kind,id,next);
+    }
+
+    async function deleteAnalysisLayer(kind, id){
+      const layer=analysisLayerDescriptor(kind,id);
+      if(!layer || layer.locked) return;
+      if(!confirm(`Delete “${layer.label}”? This cannot be undone.`)) return;
+      if(kind==="mask"){
+        state.masks=(state.masks||[]).filter((mask)=>String(mask.id||"")!==layer.id);
+        selectedMaskIds.delete(layer.raw.id);
+      }else if(kind==="range"){
+        const deleted=await deleteUnifiedRange(layer.raw);
+        if(!deleted) return;
+        selectedRangeKeys.delete(layer.id);
+        delete state.analysisLayerState?.[`range:${layer.id}`];
+      }else{
+        const analysis=getActivePlot()?.analysis;
+        if(analysis?.overlays) analysis.overlays=analysis.overlays.filter((overlay)=>String(overlay.id||"")!==layer.id);
+        selectedObjectKeys.delete(objectKeyOverlay(layer.id));
+        PlotAnalysisTools.restoreAfterDraw();
+      }
+      if(activeLayerSelection?.kind===kind && activeLayerSelection?.id===layer.id) activeLayerSelection=null;
+      persistAnalysisLayerChanges({ plots:kind==="object" });
+      renderAll();
+      applyToolbarUI();
+    }
+
+    function editAnalysisLayer(kind, id){
+      const layer=analysisLayerDescriptor(kind,id);
+      if(!layer || layer.locked) return;
+      if(kind==="mask") void editMask(layer.raw.id);
+      else if(kind==="range") void openCreateRangeModal({ edit:layer.raw });
+      else openOverlayStyleModal(layer.raw);
+    }
+
+    function selectAnalysisLayer(kind, id){
+      const layer=analysisLayerDescriptor(kind,id);
+      if(!layer) return;
+      activeLayerSelection={ kind, id:layer.id };
+      if(kind==="object"){
+        selectedObjectKeys.clear();
+        selectedObjectKeys.add(objectKeyOverlay(layer.id));
+        renderObjectsList();
+      }
+      renderAnalysisLayers();
+      renderOptionsList();
+      applyToolbarUI();
+      if(kind==="range") void applyRangeOverlaysToPlot();
+    }
+
+    function renderLayerInspector(list, ph){
+      const layer=analysisLayerDescriptor(activeLayerSelection?.kind, activeLayerSelection?.id);
+      if(!layer){ activeLayerSelection=null; return false; }
+      if(ph) ph.style.display="none";
+      const title=byId("inspectorTitle");
+      if(title) title.textContent=layer.kind==="object"?"Object":"Layer";
+      list.innerHTML=`<div class="layerInspector">
+        <div class="layerInspectorEyebrow">${escapeHtml(layer.kind)}</div>
+        <div class="layerInspectorTitle">${escapeHtml(layer.label)}</div>
+        ${layer.meta?`<div class="layerInspectorMeta">${escapeHtml(layer.meta)}</div>`:""}
+        <div class="layerInspectorSection"><label for="layerInspectorName">Name</label><input id="layerInspectorName" class="objPropControl" type="text" value="${escAttr(layer.label)}" spellcheck="false" ${layer.locked?"disabled":""} /></div>
+        <div class="layerInspectorGrid">
+          <label for="layerInspectorVisible">Visible</label><select id="layerInspectorVisible" class="objPropControl"><option value="true" ${layer.active?"selected":""}>Shown</option><option value="false" ${layer.active?"":"selected"}>Hidden</option></select>
+          <label for="layerInspectorLocked">Editing</label><select id="layerInspectorLocked" class="objPropControl"><option value="false" ${layer.locked?"":"selected"}>Unlocked</option><option value="true" ${layer.locked?"selected":""}>Locked</option></select>
+        </div>
+        <div class="layerInspectorActions"><button id="layerInspectorEdit" type="button" ${layer.locked?"disabled":""}>Edit properties</button><button id="layerInspectorDelete" class="danger" type="button" ${layer.locked?"disabled":""}>Delete layer</button></div>
+      </div>`;
+      const name=byId("layerInspectorName");
+      name?.addEventListener("change",()=>setAnalysisLayerName(layer.kind,layer.id,name.value));
+      name?.addEventListener("keydown",(event)=>{ if(event.key==="Enter"){ event.preventDefault(); name.blur(); } });
+      byId("layerInspectorVisible")?.addEventListener("change",(event)=>setAnalysisLayerVisibility(layer.kind,layer.id,event.currentTarget.value==="true"));
+      byId("layerInspectorLocked")?.addEventListener("change",(event)=>setAnalysisLayerLocked(layer.kind,layer.id,event.currentTarget.value==="true"));
+      byId("layerInspectorEdit")?.addEventListener("click",()=>editAnalysisLayer(layer.kind,layer.id));
+      byId("layerInspectorDelete")?.addEventListener("click",()=>void deleteAnalysisLayer(layer.kind,layer.id));
+      return true;
+    }
+
     function renderAnalysisLayers(){
       const root=byId("analysisLayersList");
       const summary=byId("layerSummary");
       if(!root) return;
-      const masks=(state.masks||[]).map((mask)=>({
-        id:String(mask.id||""),
-        label:maskDisplayName(mask),
-        meta:mask.kind==="range"?"Range mask":"Channel mask",
-        active:selectedMaskIds.size?selectedMaskIds.has(mask.id):true,
-      }));
-      const ranges=(catalogRanges||[]).filter((range)=>!isSourceRange(range)).map((range)=>({
-        id:rangeIdentityKey(range),
-        label:range.name||range.label||`Range ${range.range_id}`,
-        meta:[formatRangeStamp(range.start_time||""), formatRangeStamp(range.end_time||"")].filter(Boolean).join(" → "),
-        active:selectedRangeKeys.has(rangeIdentityKey(range)),
-      }));
-      const overlays=Array.isArray(getActivePlot()?.analysis?.overlays) ? getActivePlot().analysis.overlays : [];
       const groups=[
-        { kind:"mask", label:"Masks", items:masks },
-        { kind:"range", label:"Ranges", items:ranges },
-        { kind:"object", label:"Objects", items:overlays.map((overlay)=>({ id:String(overlay.id||""), label:overlay.name||overlay.label||overlay.type||"Analysis object", meta:overlayCategory(overlay), active:true })) },
+        { kind:"mask", label:"Masks", items:(state.masks||[]).map((mask)=>analysisLayerDescriptor("mask",String(mask.id||""))).filter(Boolean) },
+        { kind:"range", label:"Ranges", items:(catalogRanges||[]).filter((range)=>!isSourceRange(range)).map((range)=>analysisLayerDescriptor("range",rangeIdentityKey(range))).filter(Boolean) },
+        { kind:"object", label:"Objects", items:(getActivePlot()?.analysis?.overlays||[]).map((overlay)=>analysisLayerDescriptor("object",String(overlay.id||""))).filter(Boolean) },
       ];
       const total=groups.reduce((sum,group)=>sum+group.items.length,0);
-      const active=masks.filter((item)=>item.active).length+ranges.filter((item)=>item.active).length+overlays.length;
-      if(summary) summary.textContent=total ? `${active} active · ${total} available` : "No active analysis layers";
-      root.innerHTML=total ? groups.filter((group)=>group.items.length).map((group)=>`<div class="layerGroup"><div class="layerGroupHeader"><span>${escapeHtml(group.label)}</span><span>${group.items.length}</span></div>${group.items.map((item)=>`<button type="button" class="layerRow${item.active?" active":""}" data-layer-kind="${group.kind}" data-layer-id="${escAttr(item.id)}"><span class="layerState" aria-hidden="true"></span><span class="layerCopy"><span class="layerName">${escapeHtml(item.label)}</span>${item.meta?`<span class="layerMeta">${escapeHtml(item.meta)}</span>`:""}</span></button>`).join("")}</div>`).join("") : '<div class="empty">Add a mask, range, or plot object to build an analysis.</div>';
-      root.querySelectorAll("[data-layer-kind]").forEach((row)=>row.addEventListener("click",()=>{
+      const active=groups.reduce((sum,group)=>sum+group.items.filter((item)=>item.active).length,0);
+      if(summary) summary.textContent=total ? `${active} visible · ${total} layers` : "No active analysis layers";
+      root.innerHTML=total ? groups.filter((group)=>group.items.length).map((group)=>`<div class="layerGroup"><div class="layerGroupHeader"><span>${escapeHtml(group.label)}</span><span>${group.items.length}</span></div>${group.items.map((item)=>{
+        const selected=activeLayerSelection?.kind===group.kind && activeLayerSelection?.id===item.id;
+        return `<div role="button" tabindex="0" aria-pressed="${selected?"true":"false"}" class="layerRow${item.active?" active":" hidden"}${selected?" selected":""}${item.locked?" locked":""}" data-layer-kind="${group.kind}" data-layer-id="${escAttr(item.id)}">
+          <button type="button" class="layerAction layerVisibility" data-layer-action="visibility" title="${item.active?"Hide":"Show"}" aria-label="${item.active?"Hide":"Show"} ${escAttr(item.label)}">${item.active?eyeOpenSvg:eyeClosedSvg}</button>
+          <span class="layerCopy"><span class="layerName">${escapeHtml(item.label)}</span>${item.meta?`<span class="layerMeta">${escapeHtml(item.meta)}</span>`:""}</span>
+          <span class="layerActions"><button type="button" class="layerAction${item.locked?" active":""}" data-layer-action="lock" title="${item.locked?"Unlock":"Lock"}" aria-label="${item.locked?"Unlock":"Lock"} ${escAttr(item.label)}">${item.locked?layerLockClosedSvg:layerLockOpenSvg}</button><button type="button" class="layerAction" data-layer-action="rename" title="Rename" aria-label="Rename ${escAttr(item.label)}" ${item.locked?"disabled":""}>${layerRenameSvg}</button><button type="button" class="layerAction danger" data-layer-action="delete" title="Delete" aria-label="Delete ${escAttr(item.label)}" ${item.locked?"disabled":""}>${layerTrashSvg}</button></span>
+        </div>`;
+      }).join("")}</div>`).join("") : '<div class="empty">Add a mask, range, or plot object to build an analysis.</div>';
+      root.querySelectorAll("[data-layer-kind]").forEach((row)=>{
         const kind=row.getAttribute("data-layer-kind");
         const id=row.getAttribute("data-layer-id");
-        if(kind==="mask"){
-          selectedMaskIds.clear();
-          if(id) selectedMaskIds.add(id);
-          setActiveToolbar("masks");
-        }else if(kind==="range"){
-          selectedRangeKeys.clear();
-          if(id) selectedRangeKeys.add(id);
-          setActiveToolbar("ranges");
-        }else{
-          setActiveToolbar("objects");
-        }
-        renderAll();
-        saveStateDeferred();
-      }));
+        row.addEventListener("click",(event)=>{
+          const action=event.target?.closest?.("[data-layer-action]")?.getAttribute("data-layer-action");
+          if(action==="visibility"){
+            const layer=analysisLayerDescriptor(kind,id);
+            if(layer) setAnalysisLayerVisibility(kind,id,!layer.active);
+          }else if(action==="lock"){
+            const layer=analysisLayerDescriptor(kind,id);
+            if(layer) setAnalysisLayerLocked(kind,id,!layer.locked);
+          }else if(action==="rename") renameAnalysisLayer(kind,id);
+          else if(action==="delete") void deleteAnalysisLayer(kind,id);
+          else selectAnalysisLayer(kind,id);
+        });
+        row.addEventListener("keydown",(event)=>{ if((event.key==="Enter" || event.key===" ") && !event.target?.closest?.("button")){ event.preventDefault(); selectAnalysisLayer(kind,id); } });
+      });
     }
 
     function renderSidebarExplorerLists(opts={}){
@@ -27015,6 +27200,10 @@
     function deleteFocused(){
       if(!focusedItem) return;
       const {kind,id}=focusedItem;
+      if(kind==="mask" && (state.masks||[]).find((mask)=>mask.id===id)?.locked===true){
+        setStatus("Unlock the mask layer before deleting it.", true);
+        return;
+      }
       if(kind==="source"){
         const key=String(id||"");
         if(key.startsWith("dbconn:") || key.startsWith("dbdb:")){
@@ -27792,6 +27981,7 @@
     async function editMask(maskId){
       const mask=(state.masks||[]).find((m)=>m.id===maskId);
       if(!mask){ setStatus("Mask not found.", true); return; }
+      if(mask.locked===true){ setStatus("Unlock the mask layer before editing it.", true); return; }
       if(mask.kind==="rolling"){
         const sourceChannels=await ensureCalcSourceChannelsLoaded();
         if(!sourceChannels) return;
@@ -31121,6 +31311,11 @@
     function setActiveWorkspace(id, { keepTool=false }={}){
       const next=WORKSPACE_CONFIG[id]?id:"explore";
       if(next!=="analyze" && layoutEditing) setLayoutEditing(false, { silent:true });
+      if(next!=="analyze"){
+        const clearRangeHighlight=activeLayerSelection?.kind==="range";
+        activeLayerSelection=null;
+        if(clearRangeHighlight) void applyRangeOverlaysToPlot();
+      }
       currentWorkspace=next;
       localStorage.setItem("nova.workspace.v1", next);
       const app=byId("novaApp");
@@ -31148,15 +31343,16 @@
       const sidebar=byId("sidebar");
       const app=byId("novaApp");
       const open=Boolean(activeToolbar);
+      const inspectorOpen=activeToolbar==="options" || Boolean(activeLayerSelection);
       if(sidebar) sidebar.classList.toggle("toolbar-open", open);
-      if(app) app.classList.toggle("inspector-open", activeToolbar==="options");
+      if(app) app.classList.toggle("inspector-open", inspectorOpen);
       document.querySelectorAll("[data-toolbar]").forEach((btn)=>{
         const id=btn.getAttribute("data-toolbar");
         btn.classList.toggle("active", open && id===activeToolbar);
       });
       document.querySelectorAll(".toolbarSection").forEach((sec)=>{
         const id=sec.getAttribute("data-section");
-        sec.classList.toggle("active", open && id===activeToolbar);
+        sec.classList.toggle("active", (open && id===activeToolbar) || (id==="options" && inspectorOpen));
       });
       requestAnimationFrame(()=>{
         updateSidebarListHeights();
@@ -31166,6 +31362,11 @@
     function setActiveToolbar(id, { syncWorkspace=true }={}){
       const next=(id && TOOLBAR_IDS.includes(id)) ? id : null;
       if(activeToolbar===next) return;
+      if(next!=="layers"){
+        const clearRangeHighlight=activeLayerSelection?.kind==="range";
+        activeLayerSelection=null;
+        if(clearRangeHighlight) void applyRangeOverlaysToPlot();
+      }
       activeToolbar=next;
       state.activeToolbar=next;
       if(next && syncWorkspace){
@@ -31374,6 +31575,17 @@
       byId("headerPlotBtn")?.addEventListener("click",()=>byId("loadBtn")?.click());
       byId("workspaceAddPageBtn")?.addEventListener("click", addPage);
       byId("layoutModeBtn")?.addEventListener("click",()=>setLayoutEditing(!layoutEditing));
+      byId("closeInspectorBtn")?.addEventListener("click",()=>{
+        if(activeLayerSelection){
+          const clearRangeHighlight=activeLayerSelection.kind==="range";
+          activeLayerSelection=null;
+          renderOptionsList();
+          applyToolbarUI();
+          if(clearRangeHighlight) void applyRangeOverlaysToPlot();
+        }else if(activeToolbar==="options"){
+          setActiveToolbar(currentWorkspace==="analyze"?"layers":WORKSPACE_CONFIG[currentWorkspace]?.defaultTool||null);
+        }
+      });
       byId("sourceQuickSearch")?.addEventListener("input", applySourceQuickFilter);
       byId("channelQuickSearch")?.addEventListener("input", renderChannelBrowser);
       document.querySelectorAll("[data-channel-browser-tab]").forEach((tab)=>tab.addEventListener("click",()=>setChannelBrowserMode(tab.getAttribute("data-channel-browser-tab"))));
