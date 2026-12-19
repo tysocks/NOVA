@@ -591,6 +591,162 @@ html.light-mode {
   opacity: 0.9;
 }
 
+.pageTabBar {
+  min-height: 36px;
+  flex: 0 0 36px;
+  display: none;
+  align-items: stretch;
+  gap: 3px;
+  padding: 0 8px 0 10px;
+  border-bottom: 1px solid var(--nova-divider);
+  background: var(--nova-view-bg);
+}
+
+.app[data-workspace="analyze"] .pageTabBar { display: flex; }
+
+.pageTabs {
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 1px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.workspacePageTab {
+  position: relative;
+  min-width: 94px;
+  max-width: 210px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 7px 0 10px;
+  border-bottom: 2px solid transparent;
+  color: var(--nova-text-dim);
+  cursor: pointer;
+  outline: none;
+}
+
+.workspacePageTab:hover {
+  color: var(--nova-text);
+  background: var(--nova-hover);
+}
+
+.workspacePageTab.active {
+  color: var(--nova-text);
+  border-bottom-color: var(--nova-accent-strong);
+  background: color-mix(in srgb, var(--nova-active) 70%, transparent);
+}
+
+.workspacePageTab:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--nova-accent-strong);
+}
+
+.workspacePageTab.dragging { opacity: 0.45; }
+.workspacePageTab.drop-before::before,
+.workspacePageTab.drop-after::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--nova-accent-strong);
+}
+.workspacePageTab.drop-before::before { left: -1px; }
+.workspacePageTab.drop-after::after { right: -1px; }
+
+.workspacePageTabName {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.74rem;
+  font-weight: 500;
+}
+
+.workspacePageTabActions {
+  display: flex;
+  gap: 1px;
+  opacity: 0;
+  transition: opacity 80ms ease;
+}
+
+.workspacePageTab:hover .workspacePageTabActions,
+.workspacePageTab:focus-within .workspacePageTabActions,
+.workspacePageTab.active .workspacePageTabActions { opacity: 1; }
+
+.workspacePageTabActions button,
+.pageTabUtility,
+.layoutModeButton {
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--nova-text-dim);
+}
+
+.workspacePageTabActions button {
+  width: 20px;
+  height: 20px;
+  font-size: 0.78rem;
+}
+
+.workspacePageTabActions button:hover:not(:disabled),
+.pageTabUtility:hover,
+.layoutModeButton:hover {
+  color: var(--nova-text);
+  background: var(--nova-hover);
+}
+
+.workspacePageTabActions button:disabled { opacity: 0.25; }
+.workspacePageTabActions svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.4; }
+
+.pageTabUtility {
+  width: 28px;
+  height: 28px;
+  align-self: center;
+  flex: 0 0 28px;
+}
+
+.pageTabUtility svg { width: 15px; height: 15px; }
+.pageTabBarSpacer { flex: 1 1 auto; min-width: 8px; }
+
+.layoutModeButton {
+  width: auto;
+  height: 26px;
+  align-self: center;
+  grid-auto-flow: column;
+  gap: 6px;
+  padding: 0 8px;
+  border: 1px solid var(--nova-divider);
+  font-size: 0.7rem;
+}
+
+.layoutModeButton svg { width: 14px; height: 14px; }
+.layoutModeButton.active {
+  border-color: color-mix(in srgb, var(--nova-accent-strong) 55%, var(--nova-divider));
+  color: var(--nova-text);
+  background: color-mix(in srgb, var(--nova-accent-strong) 13%, transparent);
+}
+
+.app:not(.layout-editing) .plotTab { cursor: default; }
+.app:not(.layout-editing) .plotSplitter {
+  pointer-events: none;
+  cursor: default;
+  background: var(--nova-divider);
+  opacity: 0.45;
+}
+.app.layout-editing .plotPane {
+  border-color: color-mix(in srgb, var(--nova-accent-strong) 28%, var(--nova-divider));
+}
+.app.layout-editing .plotTab { cursor: grab; }
+.app.layout-editing .plotTab:active { cursor: grabbing; }
+
 .workspaceStage {
   position: relative;
   flex: 1 1 auto;

@@ -2957,6 +2957,17 @@
           <button type="button" class="workspaceHeaderButton primary" id="headerPlotBtn" title="Plot or update (F5)"><span class="buttonLabel">Plot</span><span aria-hidden="true">&nbsp; F5</span></button>
         </div>
       </header>
+      <div class="pageTabBar" id="pageTabBar">
+        <div class="pageTabs" id="workspacePageTabs" role="tablist" aria-label="Analysis pages"></div>
+        <button type="button" class="pageTabUtility" id="workspaceAddPageBtn" title="Add page" aria-label="Add page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <div class="pageTabBarSpacer"></div>
+        <button type="button" class="layoutModeButton" id="layoutModeBtn" aria-pressed="false" title="Arrange views">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Layout</span>
+        </button>
+      </div>
       <div class="workspaceStage">
         <div class="plotWorkspace" id="plotWorkspace"></div>
         <div class="novaOnboarding" id="novaOnboarding" aria-live="polite">
@@ -12925,6 +12936,7 @@
     let pages = [];
     let activePageId = null;
     let pageListDrag = null;
+    let layoutEditing = false;
     const LEGEND_FONT_SIZE = 9.6;
     const LEGEND_SNAP_THRESHOLD = 0.055;
     const LEGEND_CORNERS = [
@@ -18397,6 +18409,7 @@
       persistActivePageToPages();
       hydrateGlobalsFromPage(page, { preserveSharedSelections:true });
       rebuildChannelsDataLocal();
+      renderWorkspacePageTabs();
       savePlots();
       refreshCatalogsForSelections().then(()=>{
         void rebuildPlotMosaicAndCharts();
@@ -18465,10 +18478,149 @@
       savePlots();
       renderPagesList();
     }
+    function remapPageLayoutForDuplicate(node, idMap){
+      if(!node || typeof node!=="object") return node;
+      const copy=structuredClone(node);
+      const walk=(current)=>{
+        if(!current || typeof current!=="object") return;
+        if(current.kind==="leaf"){
+          current.leafId=crypto.randomUUID();
+          current.tabs=(current.tabs||[]).map((id)=>idMap.get(id)).filter(Boolean);
+          current.activeTabId=idMap.get(current.activeTabId)||current.tabs[0]||null;
+          return;
+        }
+        (current.children||[]).forEach(walk);
+      };
+      walk(copy);
+      return copy;
+    }
+    function duplicatePage(id){
+      const source=pages.find((page)=>page.id===id);
+      if(!source) return;
+      if(source.id===activePageId){
+        persistActivePlotLocalState();
+        persistActivePageToPages();
+      }
+      const sourcePlots=Array.isArray(source.plots)?source.plots:[];
+      const idMap=new Map(sourcePlots.map((plot)=>[plot.id, crypto.randomUUID()]));
+      const copiedPlots=sourcePlots.map((plot)=>({ ...structuredClone(plot), id:idMap.get(plot.id) }));
+      const baseName=`${source.name||"Page"} copy`;
+      let name=baseName;
+      let suffix=2;
+      while(pages.some((page)=>page.name===name)) name=`${baseName} ${suffix++}`;
+      const copy={
+        id:crypto.randomUUID(),
+        name,
+        plots:copiedPlots,
+        plotLayout:remapPageLayoutForDuplicate(source.plotLayout, idMap),
+        activePlotId:idMap.get(source.activePlotId)||copiedPlots[0]?.id||null,
+      };
+      const index=pages.indexOf(source);
+      pages.splice(index+1, 0, copy);
+      savePlots();
+      renderPagesList();
+      switchPage(copy.id);
+      setStatus(`Duplicated page: ${source.name}`);
+    }
+    function setLayoutEditing(enabled, { silent=false }={}){
+      layoutEditing=Boolean(enabled);
+      const app=byId("novaApp");
+      const button=byId("layoutModeBtn");
+      if(app) app.classList.toggle("layout-editing", layoutEditing);
+      if(button){
+        button.classList.toggle("active", layoutEditing);
+        button.setAttribute("aria-pressed", layoutEditing?"true":"false");
+        button.title=layoutEditing?"Finish arranging views":"Arrange views";
+        const label=button.querySelector("span");
+        if(label) label.textContent=layoutEditing?"Done":"Layout";
+      }
+      document.querySelectorAll(".plotTab").forEach((tab)=>{ tab.draggable=layoutEditing; });
+      if(!silent) setStatus(layoutEditing?"Layout mode: drag view tabs to split or reorder tiles.":"Layout saved. Analysis interactions restored.");
+    }
+    function renderWorkspacePageTabs(){
+      const root=byId("workspacePageTabs");
+      if(!root) return;
+      root.innerHTML="";
+      pages.forEach((page)=>{
+        const tab=document.createElement("div");
+        const active=page.id===activePageId;
+        tab.className=`workspacePageTab${active?" active":""}`;
+        tab.setAttribute("role","tab");
+        tab.setAttribute("tabindex",active?"0":"-1");
+        tab.setAttribute("aria-selected",active?"true":"false");
+        tab.setAttribute("data-page-id",page.id);
+        tab.draggable=true;
+        tab.innerHTML=`<span class="workspacePageTabName">${escapeHtml(page.name||"Page")}</span><span class="workspacePageTabActions"><button type="button" data-page-duplicate title="Duplicate page" aria-label="Duplicate ${escAttr(page.name||"Page")}"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8" height="8" rx="1"/><path d="M3 10H2V2h8v1"/></svg></button><button type="button" data-page-close title="Close page" aria-label="Close ${escAttr(page.name||"Page")}" ${pages.length<=1?"disabled":""}>×</button></span>`;
+        const activate=()=>{
+          focusedItem={ kind:"page", id:page.id };
+          if(page.id!==activePageId) switchPage(page.id);
+          else renderPagesList();
+        };
+        tab.addEventListener("click",(event)=>{
+          const action=event.target.closest("button");
+          if(action){
+            event.preventDefault();
+            event.stopPropagation();
+            if(action.hasAttribute("data-page-duplicate")) duplicatePage(page.id);
+            else if(action.hasAttribute("data-page-close") && !action.disabled) deletePage(page.id);
+            return;
+          }
+          activate();
+        });
+        tab.addEventListener("keydown",(event)=>{
+          if(event.key==="Enter" || event.key===" "){ event.preventDefault(); activate(); }
+        });
+        tab.addEventListener("dblclick",(event)=>{
+          if(event.target.closest("button")) return;
+          event.preventDefault();
+          renamePage(page.id);
+        });
+        tab.addEventListener("contextmenu",(event)=>{
+          event.preventDefault();
+          focusedItem={ kind:"page", id:page.id };
+          showContextMenu(event.clientX,event.clientY,[
+            { label:"Rename", action:()=>renamePage(page.id) },
+            { label:"Duplicate", action:()=>duplicatePage(page.id) },
+            { label:"Delete", action:()=>deletePage(page.id) },
+          ]);
+        });
+        tab.addEventListener("dragstart",(event)=>{
+          if(event.target.closest("button")){ event.preventDefault(); return; }
+          pageListDrag={ id:page.id };
+          tab.classList.add("dragging");
+          try{ event.dataTransfer.setData("text/nova-page-id",page.id); event.dataTransfer.effectAllowed="move"; }catch{}
+        });
+        tab.addEventListener("dragend",()=>{
+          pageListDrag=null;
+          root.querySelectorAll(".workspacePageTab").forEach((item)=>item.classList.remove("dragging","drop-before","drop-after"));
+        });
+        tab.addEventListener("dragover",(event)=>{
+          const dragId=pageListDrag?.id;
+          if(!dragId || dragId===page.id) return;
+          event.preventDefault();
+          const rect=tab.getBoundingClientRect();
+          const before=(event.clientX-rect.left)<rect.width/2;
+          tab.classList.toggle("drop-before",before);
+          tab.classList.toggle("drop-after",!before);
+        });
+        tab.addEventListener("dragleave",()=>tab.classList.remove("drop-before","drop-after"));
+        tab.addEventListener("drop",(event)=>{
+          event.preventDefault();
+          const dragId=pageListDrag?.id;
+          tab.classList.remove("drop-before","drop-after");
+          if(!dragId || dragId===page.id) return;
+          const rect=tab.getBoundingClientRect();
+          const before=(event.clientX-rect.left)<rect.width/2;
+          reorderPage(dragId, before?page.id:pages[pages.findIndex((item)=>item.id===page.id)+1]?.id);
+        });
+        root.appendChild(tab);
+      });
+    }
     function renderPagesList(){
       const root=byId("pagesList");
       if(!root) return;
       root.innerHTML="";
+      renderWorkspacePageTabs();
       if(!pages.length){
         root.innerHTML=`<div class="empty">No pages yet.</div>`;
         return;
@@ -19221,6 +19373,7 @@
     }
     function bindPlotSplitter(splitter, splitNode){
       splitter.addEventListener("mousedown",(e)=>{
+        if(!layoutEditing) return;
         e.preventDefault();
         e.stopPropagation();
         const parent=splitter.parentElement;
@@ -19278,7 +19431,7 @@
         b.type="button";
         b.className="plotTab"+(p.id===activePlotId?" active":"");
         b.textContent=p.name;
-        b.draggable=true;
+        b.draggable=layoutEditing;
         b.dataset.plotId=p.id;
         b.dataset.leafId=leaf.leafId;
         if(p.id===activePlotId) activeBtn=b;
@@ -19294,6 +19447,7 @@
           ]);
         };
         b.addEventListener("dragstart",(e)=>{
+          if(!layoutEditing){ e.preventDefault(); return; }
           plotTabDrag={ plotId:p.id, fromLeafId:leaf.leafId };
           b.classList.add("dragging");
           document.getElementById("plotWorkspace")?.classList.add("tab-dragging");
@@ -30966,6 +31120,7 @@
 
     function setActiveWorkspace(id, { keepTool=false }={}){
       const next=WORKSPACE_CONFIG[id]?id:"explore";
+      if(next!=="analyze" && layoutEditing) setLayoutEditing(false, { silent:true });
       currentWorkspace=next;
       localStorage.setItem("nova.workspace.v1", next);
       const app=byId("novaApp");
@@ -31170,6 +31325,7 @@
       { label:"Add source", group:"Create", action:()=>byId("addSourceBtn")?.click() },
       { label:"Add channel", group:"Create", action:()=>byId("addChannelBtn")?.click() },
       { label:"Add page", group:"Create", action:()=>addPage() },
+      { label:"Toggle layout mode", group:"View", action:()=>{ setActiveWorkspace("analyze", { keepTool:true }); setLayoutEditing(!layoutEditing); } },
       { label:"Preferences", group:"Application", shortcut:"Ctrl+,", action:()=>byId("file_preferences")?.click() },
       { label:"Export", group:"Application", shortcut:"Ctrl+Shift+E", action:()=>byId("file_export")?.click() },
     ];
@@ -31216,6 +31372,8 @@
       byId("commandPaletteBtn")?.addEventListener("click", openCommandPalette);
       byId("headerCommandBtn")?.addEventListener("click", openCommandPalette);
       byId("headerPlotBtn")?.addEventListener("click",()=>byId("loadBtn")?.click());
+      byId("workspaceAddPageBtn")?.addEventListener("click", addPage);
+      byId("layoutModeBtn")?.addEventListener("click",()=>setLayoutEditing(!layoutEditing));
       byId("sourceQuickSearch")?.addEventListener("input", applySourceQuickFilter);
       byId("channelQuickSearch")?.addEventListener("input", renderChannelBrowser);
       document.querySelectorAll("[data-channel-browser-tab]").forEach((tab)=>tab.addEventListener("click",()=>setChannelBrowserMode(tab.getAttribute("data-channel-browser-tab"))));

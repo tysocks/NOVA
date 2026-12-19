@@ -29,6 +29,8 @@ def test_overhaul_explore_and_analysis_surfaces_are_mounted() -> None:
     assert 'data-channel-browser-tab="available"' in response.text
     assert 'id="analysisLayersList"' in response.text
     assert 'data-toolbar="layers"' in response.text
+    assert 'id="workspacePageTabs"' in response.text
+    assert 'id="layoutModeBtn"' in response.text
 
 
 def test_overhaul_css_includes_channel_and_layer_components() -> None:
@@ -39,3 +41,5 @@ def test_overhaul_css_includes_channel_and_layer_components() -> None:
     assert ".selectedChannelActions" in response.text
     assert ".analysisLayersList" in response.text
     assert ".workspaceHeaderButton.primary.dirty" in response.text
+    assert ".workspacePageTab" in response.text
+    assert ".app.layout-editing .plotPane" in response.text
