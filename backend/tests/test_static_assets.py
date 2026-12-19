@@ -18,3 +18,24 @@ def test_css_route_rejects_missing_assets() -> None:
     response = client.get("/css/not-a-real-file.css")
 
     assert response.status_code == 404
+
+
+def test_overhaul_explore_and_analysis_surfaces_are_mounted() -> None:
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert 'id="sourceQuickSearch"' in response.text
+    assert 'id="channelQuickSearch"' in response.text
+    assert 'data-channel-browser-tab="available"' in response.text
+    assert 'id="analysisLayersList"' in response.text
+    assert 'data-toolbar="layers"' in response.text
+
+
+def test_overhaul_css_includes_channel_and_layer_components() -> None:
+    response = client.get("/css/overhaul.css")
+
+    assert response.status_code == 200
+    assert ".channelAvailableRow" in response.text
+    assert ".selectedChannelActions" in response.text
+    assert ".analysisLayersList" in response.text
+    assert ".workspaceHeaderButton.primary.dirty" in response.text

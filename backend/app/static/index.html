@@ -2806,9 +2806,10 @@
         </nav>
         <nav class="contextToolNav" data-workspace-nav="analyze" aria-label="Analyze tools">
           <button type="button" class="contextToolButton" data-toolbar="pages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="14" height="16" rx="2"/><path d="M18 7h2v14H8"/></svg><span>Pages &amp; views</span></button>
+          <button type="button" class="contextToolButton" data-toolbar="layers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 4-9 4-9-4 9-4zM3 12l9 4 9-4M3 17l9 4 9-4"/></svg><span>Analysis layers</span></button>
           <button type="button" class="contextToolButton" data-toolbar="ranges"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6v12M19 6v12M5 12h14"/></svg><span>Ranges</span></button>
           <button type="button" class="contextToolButton" data-toolbar="masks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v5l-4 2v-7L3 5z"/></svg><span>Masks</span></button>
-          <button type="button" class="contextToolButton" data-toolbar="objects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 4-9 4-9-4 9-4zM3 12l9 4 9-4M3 17l9 4 9-4"/></svg><span>Objects</span></button>
+          <button type="button" class="contextToolButton" data-toolbar="objects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="3"/><rect x="13" y="13" width="7" height="7" rx="1"/><path d="m4 19 6-6"/></svg><span>Objects</span></button>
           <button type="button" class="contextToolButton" data-toolbar="options"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h6M14 6h6M4 12h10M18 12h2M4 18h3M11 18h9"/><circle cx="12" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg><span>Inspector</span></button>
         </nav>
         <section class="toolbarSection" data-section="sources" id="section_sources">
@@ -2822,6 +2823,11 @@
               <button id="addSourceBtn" class="addBtn" type="button" title="Add folder">+</button>
             </div>
           </div>
+          <div class="explorerFilter">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            <input id="sourceQuickSearch" type="search" placeholder="Filter sources…" autocomplete="off" />
+          </div>
+          <div class="explorerScope" id="sourceScopeSummary">All available sources</div>
           <div id="sourcesList" class="list"></div>
         </section>
         <section class="toolbarSection" data-section="channels" id="section_channels">
@@ -2834,7 +2840,17 @@
               <button id="addChannelBtn" class="addBtn" type="button" title="Add channel" aria-label="Add channel">+</button>
             </div>
           </div>
-          <div id="channelsList" class="list"></div>
+          <div class="explorerScope" id="channelScopeSummary">Choose a source to browse channels</div>
+          <div class="explorerFilter">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            <input id="channelQuickSearch" type="search" placeholder="Filter channels…" autocomplete="off" />
+          </div>
+          <div class="channelBrowserTabs" role="tablist" aria-label="Channel browser">
+            <button type="button" class="channelBrowserTab active" role="tab" aria-selected="true" data-channel-browser-tab="selected">Selected <span id="selectedChannelCount">0</span></button>
+            <button type="button" class="channelBrowserTab" role="tab" aria-selected="false" data-channel-browser-tab="available">Available <span id="availableChannelCount">0</span></button>
+          </div>
+          <div class="channelBrowserPane active" data-channel-browser-pane="selected"><div id="channelsList" class="list"></div></div>
+          <div class="channelBrowserPane" data-channel-browser-pane="available"><div id="availableChannelsList" class="list channelAvailableList"></div></div>
         </section>
         <section class="toolbarSection" data-section="masks" id="section_masks">
           <div class="toolbarSectionHeader">
@@ -2886,6 +2902,17 @@
             </div>
           </div>
           <div id="pagesList" class="list"></div>
+        </section>
+        <section class="toolbarSection" data-section="layers" id="section_layers">
+          <div class="toolbarSectionHeader">
+            <h3>Analysis layers</h3>
+            <div class="headerBtns">
+              <button id="layerAddMaskBtn" class="addBtn" type="button" title="Add mask" aria-label="Add mask">+</button>
+              <button id="layerAddRangeBtn" class="addBtn" type="button" title="Add range" aria-label="Add range"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 3h1.5v10H2V3zm10.5 0H14v10h-1.5V3zM5 7.25h6v1.5H5v-1.5z"/></svg></button>
+            </div>
+          </div>
+          <div class="layerSummary" id="layerSummary">No active analysis layers</div>
+          <div id="analysisLayersList" class="analysisLayersList"></div>
         </section>
         <section class="toolbarSection" data-section="review" id="section_review">
           <div class="toolbarSectionHeader"><h3>Review</h3></div>
@@ -3114,6 +3141,10 @@
     let rangeSiblingOrder = new Map(); // `${sourceId}|${parentKey}` -> [range_id, ...]
     let selectedSourceIds = new Set(), selectedDatabaseIds = new Set(), selectedTestIds = new Set(), selectedChannelIds = new Set(), selectedMaskIds = new Set();
     let addedTestIds = new Set(), addedChannelIds = new Set();
+    let channelBrowserMode = localStorage.getItem("nova.channel-browser-mode.v1")==="available" ? "available" : "selected";
+    let channelBrowserLoading = false;
+    let channelBrowserErrors = [];
+    let channelBrowserScopeKey = "";
     function channelKeyFromId(id){
       const s=String(id??"");
       const i=s.indexOf("|");
@@ -10326,7 +10357,7 @@
         src.timeRef=DEFAULT_TIME_REF;
       });
     }
-    function loadState() { try { const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); const toolbar = Object.prototype.hasOwnProperty.call(s, "activeToolbar") ? s.activeToolbar : "sources"; state = { sources:s.sources || [], databases:s.databases || [], masks:s.masks || [], calculatedChannels:migrateCalculatedChannels(s.calculatedChannels || []), channelAliases:migrateChannelAliases(s.channelAliases || []), channelLabels:(s.channelLabels && typeof s.channelLabels==="object" && !Array.isArray(s.channelLabels))?s.channelLabels:{}, freqOverrides:s.freqOverrides || {}, unitOverrides:s.unitOverrides || {}, collapsed:s.collapsed || {}, activeToolbar: toolbar, sourceTreeExpanded: Array.isArray(s.sourceTreeExpanded)?s.sourceTreeExpanded:[] }; migrateLegacyTimeRef(state.sources, s.t0Mode); plotTimeMode=DEFAULT_TIME_REF; if(s.appearance) appearance={...appearance,...s.appearance}; selectedSourceIds = new Set(s.selectedSourceIds || []); selectedDatabaseIds = new Set(s.selectedDatabaseIds || []); selectedTestIds = new Set(s.selectedTestIds || []); selectedChannelIds = migrateChannelKeySet(s.selectedChannelIds || []); selectedMaskIds = new Set(s.selectedMaskIds || (s.masks || []).map((m)=>m.id)); addedTestIds = new Set(s.addedTestIds || []); addedChannelIds = migrateChannelKeySet(s.addedChannelIds || []); previewVisible = Boolean(s.previewVisible); activeToolbar = state.activeToolbar ?? null; if(activeToolbar && !["sources","channels","masks","ranges","objects","options","pages","ingestion"].includes(activeToolbar)) activeToolbar="sources"; sourceTreeExpanded = new Set(state.sourceTreeExpanded || s.sourceTreeExpanded || []); } catch {} }
+    function loadState() { try { const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); const toolbar = Object.prototype.hasOwnProperty.call(s, "activeToolbar") ? s.activeToolbar : "sources"; state = { sources:s.sources || [], databases:s.databases || [], masks:s.masks || [], calculatedChannels:migrateCalculatedChannels(s.calculatedChannels || []), channelAliases:migrateChannelAliases(s.channelAliases || []), channelLabels:(s.channelLabels && typeof s.channelLabels==="object" && !Array.isArray(s.channelLabels))?s.channelLabels:{}, freqOverrides:s.freqOverrides || {}, unitOverrides:s.unitOverrides || {}, collapsed:s.collapsed || {}, activeToolbar: toolbar, sourceTreeExpanded: Array.isArray(s.sourceTreeExpanded)?s.sourceTreeExpanded:[] }; migrateLegacyTimeRef(state.sources, s.t0Mode); plotTimeMode=DEFAULT_TIME_REF; if(s.appearance) appearance={...appearance,...s.appearance}; selectedSourceIds = new Set(s.selectedSourceIds || []); selectedDatabaseIds = new Set(s.selectedDatabaseIds || []); selectedTestIds = new Set(s.selectedTestIds || []); selectedChannelIds = migrateChannelKeySet(s.selectedChannelIds || []); selectedMaskIds = new Set(s.selectedMaskIds || (s.masks || []).map((m)=>m.id)); addedTestIds = new Set(s.addedTestIds || []); addedChannelIds = migrateChannelKeySet(s.addedChannelIds || []); previewVisible = Boolean(s.previewVisible); activeToolbar = state.activeToolbar ?? null; if(activeToolbar && !["sources","channels","masks","ranges","objects","options","pages","layers","review","libraries","ingestion"].includes(activeToolbar)) activeToolbar="sources"; sourceTreeExpanded = new Set(state.sourceTreeExpanded || s.sourceTreeExpanded || []); } catch {} }
     const MODAL_SIZE_CLASSES=["modalScale","modalSourceForm","modalAliasForm","modalRangeDef","modalChannels","modalDbSource","modalNarrow","modalMask","modalCompact","modalExport","modalIngest"];
     const WF={ floating:true };
     const WF_CHANNELS={ floating:true, size:"modalChannels", compact:true };
@@ -20102,6 +20133,7 @@
             });
           }
           saveStateDeferred();
+          updateOverhaulShell();
           if(kind==="mask" && selectedSourceIds.size) void loadTimeseries();
         };
         row.oncontextmenu=(ev)=>{
@@ -22417,6 +22449,7 @@
 
     async function refreshCatalogsForSelections({ onlyWithAddedChannels=false }={}){
       testsData=[]; channelsData=[];
+      channelBrowserErrors=[];
       const selectedIds=new Set(effectiveSelectedSourceIds());
       state.sources.filter((s)=>isFileSource(s)&&selectedIds.has(s.id)).forEach(ensureFileSourceCatalog);
       state.sources.filter((s)=>isCatalogSource(s)&&selectedIds.has(s.id)).forEach(ensureCatalogSourceDb);
@@ -22432,6 +22465,11 @@
           tests.forEach((x)=>testsData.push({...x,__dbId:db.id}));
           channels.forEach((x)=>{ const chId=`${db.id}|${x.channel_name}`; channelsData.push({...x,unit:resolveChannelUnit(chId, x.unit),__dbId:db.id}); });
         }catch(err){
+          channelBrowserErrors.push({
+            dbId:String(db.id||""),
+            label:String(db.name||src.name||src.type||"Source"),
+            message:String(err?.message||err),
+          });
           setStatus(`Failed to load catalog for '${db.name}' (${src.type}): ${err}`, true);
         }
       }
@@ -23608,6 +23646,7 @@
         persistFocusedViewSelections();
         if(list) list.innerHTML="";
         if(ph){ ph.style.display=""; ph.textContent="Select sources that have been ingested or catalog tests."; }
+        renderAnalysisLayers();
         return;
       }
       // Paint selected-source headers immediately so source switches update the list live.
@@ -23642,6 +23681,7 @@
       });
       persistFocusedViewSelections();
       renderRangesList();
+      renderAnalysisLayers();
       const compareOpen=(plots||[]).some((p)=>viewDefaultsToT0(p?.viewType));
       const t0Applied=compareOpen ? applyDefaultSourceRangeT0() : 0;
       void applyRangeOverlaysToPlot();
@@ -26466,6 +26506,272 @@
       syncIcon();
     }
 
+    function applySourceQuickFilter(){
+      const query=String(byId("sourceQuickSearch")?.value||"").trim().toLowerCase();
+      const rows=[...document.querySelectorAll("#sourcesList .item, #sourcesList .treeRow")];
+      rows.forEach((row)=>{
+        row.hidden=Boolean(query) && !String(row.textContent||"").toLowerCase().includes(query);
+      });
+      const total=(state.sources||[]).length;
+      const selected=selectedSourceIds.size;
+      const summary=byId("sourceScopeSummary");
+      if(summary){
+        summary.textContent=selected
+          ? `${selected} selected of ${total} source${total===1?"":"s"}`
+          : `${total} source${total===1?"":"s"} available · choose sources to scope`;
+      }
+    }
+
+    function channelCatalogInfo(channelKey){
+      const key=String(channelKeyFromId(channelKey)||channelKey||"").trim();
+      const matches=(channelsData||[]).filter((channel)=>String(channel?.channel_name||"").trim()===key);
+      const units=new Set(matches.map((channel)=>String(channel?.unit||"").trim()).filter(Boolean));
+      const rates=new Set(matches.map((channel)=>Number(channel?.sample_rate_hz)).filter((rate)=>Number.isFinite(rate)&&rate>0));
+      const types=new Set(matches.map((channel)=>String(channel?.data_type||channel?.value_type||channel?.dtype||"").trim()).filter(Boolean));
+      const sources=new Set(matches.map((channel)=>String(channel?.__dbId||"").trim()).filter(Boolean));
+      const unit=units.size===1?[...units][0]:units.size>1?"mixed units":"unitless";
+      const rate=rates.size===1?`${Number([...rates][0].toPrecision(5))} Hz`:rates.size>1?`${rates.size} sample rates`:"rate unknown";
+      const type=types.size===1?[...types][0]:types.size>1?"mixed types":"";
+      return { key, unit, rate, type, sources };
+    }
+
+    function channelCatalogMeta(channelKey){
+      const info=channelCatalogInfo(channelKey);
+      return [info.unit, info.rate, info.type, info.sources.size?`${info.sources.size} source${info.sources.size===1?"":"s"}`:""]
+        .filter(Boolean)
+        .join(" · ");
+    }
+
+    function availableChannelRows(){
+      const rows=new Map();
+      (channelsData||[]).forEach((channel)=>{
+        const key=String(channel?.channel_name||"").trim();
+        if(!key || addedChannelIds.has(key) || isAliasedChannelMember(key)) return;
+        if(!rows.has(key)){
+          rows.set(key, {
+            key,
+            label:channelDisplayName(key)||key,
+            units:new Set(),
+            rates:new Set(),
+            types:new Set(),
+            sources:new Set(),
+          });
+        }
+        const row=rows.get(key);
+        const unit=String(channel?.unit||"").trim();
+        const rate=Number(channel?.sample_rate_hz);
+        const type=String(channel?.data_type||channel?.value_type||channel?.dtype||"").trim();
+        if(unit) row.units.add(unit);
+        if(Number.isFinite(rate)&&rate>0) row.rates.add(rate);
+        if(type) row.types.add(type);
+        if(channel?.__dbId) row.sources.add(String(channel.__dbId));
+      });
+      return [...rows.values()].map((row)=>({
+        key:row.key,
+        label:row.label,
+        unit:row.units.size===1?[...row.units][0]:row.units.size>1?"mixed units":"unitless",
+        rate:row.rates.size===1?`${Number([...row.rates][0].toPrecision(5))} Hz`:row.rates.size>1?`${row.rates.size} sample rates`:"rate unknown",
+        type:row.types.size===1?[...row.types][0]:row.types.size>1?"mixed types":"",
+        sources:row.sources,
+      })).sort((a,b)=>a.label.localeCompare(b.label));
+    }
+
+    function moveSelectedChannel(channelId, delta){
+      const ordered=[...addedChannelIds];
+      const from=ordered.indexOf(channelId);
+      const to=Math.max(0, Math.min(ordered.length-1, from+delta));
+      if(from<0 || from===to) return;
+      ordered.splice(from, 1);
+      ordered.splice(to, 0, channelId);
+      rewriteIdSet(addedChannelIds, new Set(ordered));
+      renderChannelBrowser();
+      persistFocusedViewSelections();
+      saveStateDeferred();
+    }
+
+    function removeSelectedChannel(channelId){
+      addedChannelIds.delete(channelId);
+      selectedChannelIds.delete(channelId);
+      if(focusedItem?.kind==="channel" && focusedItem.id===channelId) focusedItem=null;
+      rebuildChannelUnitMap();
+      renderChannelBrowser();
+      updateOverhaulShell();
+      persistFocusedViewSelections();
+      saveStateDeferred();
+    }
+
+    function decorateSelectedChannelRows(orderedIds){
+      const root=byId("channelsList");
+      if(!root) return;
+      root.querySelectorAll(".item[data-id]").forEach((row)=>{
+        const id=String(row.getAttribute("data-id")||"");
+        const index=orderedIds.indexOf(id);
+        if(index<0) return;
+        row.classList.add("selectedChannelRow");
+        const actions=document.createElement("div");
+        actions.className="selectedChannelActions";
+        actions.innerHTML=`<button type="button" class="selectedChannelAction" data-channel-move="-1" aria-label="Move ${escAttr(channelListLabel(id))} up" title="Move up" ${index===0?"disabled":""}>↑</button><button type="button" class="selectedChannelAction" data-channel-move="1" aria-label="Move ${escAttr(channelListLabel(id))} down" title="Move down" ${index===orderedIds.length-1?"disabled":""}>↓</button><button type="button" class="selectedChannelAction remove" data-channel-remove="1" aria-label="Remove ${escAttr(channelListLabel(id))}" title="Remove channel">×</button>`;
+        actions.addEventListener("mousedown",(event)=>event.stopPropagation());
+        actions.addEventListener("click",(event)=>{
+          event.preventDefault();
+          event.stopPropagation();
+          const button=event.target.closest("button");
+          if(!button) return;
+          if(button.hasAttribute("data-channel-remove")) removeSelectedChannel(id);
+          else if(button.hasAttribute("data-channel-move")) moveSelectedChannel(id, Number(button.getAttribute("data-channel-move"))||0);
+        });
+        row.appendChild(actions);
+      });
+    }
+
+    function setChannelBrowserMode(mode, { load=true }={}){
+      channelBrowserMode=mode==="available" ? "available" : "selected";
+      localStorage.setItem("nova.channel-browser-mode.v1", channelBrowserMode);
+      document.querySelectorAll("[data-channel-browser-tab]").forEach((tab)=>{
+        const active=tab.getAttribute("data-channel-browser-tab")===channelBrowserMode;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-selected", active?"true":"false");
+      });
+      document.querySelectorAll("[data-channel-browser-pane]").forEach((pane)=>{
+        pane.classList.toggle("active", pane.getAttribute("data-channel-browser-pane")===channelBrowserMode);
+      });
+      if(load && channelBrowserMode==="available") void ensureChannelBrowserData();
+    }
+
+    function renderChannelBrowser(){
+      const query=String(byId("channelQuickSearch")?.value||"").trim().toLowerCase();
+      const orderedSelected=[...addedChannelIds].filter((name)=>!isAliasedChannelMember(name));
+      const selectedItems=orderedSelected
+        .filter((name)=>!isAliasedChannelMember(name))
+        .filter((name)=>!query || channelListLabel(name).toLowerCase().includes(query))
+        .map((name)=>{
+          const calc=findCalculatedByKey(channelKeyFromId(name));
+          const alias=findAliasByKey(channelKeyFromId(name));
+          return {
+            id:name,
+            primary:escapeHtml(channelListLabel(name)),
+            meta:calc?`${calc.kind||"Calculated"} · ${calc.unit||"unitless"}`:alias?"Channel alias":channelCatalogMeta(name),
+            isCalculated:Boolean(calc),
+            isAlias:Boolean(alias),
+            calcKind:calc?.kind||null,
+          };
+        });
+      renderList("channelsList", selectedItems, selectedChannelIds, "channel", query?"No selected channels match.":"No channels added.");
+      decorateSelectedChannelRows(orderedSelected);
+
+      const allAvailable=availableChannelRows();
+      const visibleAvailable=allAvailable.filter((row)=>{
+        if(!query) return true;
+        return `${row.label} ${row.key} ${row.unit} ${row.rate} ${row.type}`.toLowerCase().includes(query);
+      });
+      const available=byId("availableChannelsList");
+      if(available){
+        if(channelBrowserLoading){
+          available.innerHTML='<div class="channelBrowserLoading" role="status"><span>Loading available channels…</span><i></i><i></i><i></i><i></i></div>';
+        }else if(!effectiveSelectedSourceIds().length){
+          available.innerHTML='<div class="empty">Choose at least one source first.</div>';
+        }else if(!visibleAvailable.length){
+          available.innerHTML=channelBrowserErrors.length
+            ? `<div class="inlineExplorerError"><strong>Some catalogs could not be loaded.</strong><span>${escapeHtml(channelBrowserErrors.map((error)=>error.label).join(", "))}</span><button type="button" data-channel-retry>Retry</button></div>`
+            : `<div class="empty">${query?"No available channels match.":"All available channels have been added."}</div>`;
+        }else{
+          const errorHtml=channelBrowserErrors.length ? `<div class="inlineExplorerError compact"><strong>${channelBrowserErrors.length} catalog${channelBrowserErrors.length===1?"":"s"} unavailable</strong><button type="button" data-channel-retry>Retry</button></div>` : "";
+          available.innerHTML=errorHtml+visibleAvailable.map((row)=>{
+            const meta=[row.unit, row.rate, row.type, row.sources.size?`${row.sources.size} source${row.sources.size===1?"":"s"}`:""].filter(Boolean).join(" · ");
+            return `<button type="button" class="channelAvailableRow" data-available-channel="${escAttr(row.key)}"><span class="channelAvailableCopy"><span class="channelAvailableName">${escapeHtml(row.label)}</span><span class="channelAvailableMeta">${escapeHtml(meta)}</span></span><span class="channelAvailableAdd" aria-hidden="true">+</span></button>`;
+          }).join("");
+          available.querySelectorAll("[data-available-channel]").forEach((button)=>button.addEventListener("click",()=>{
+            const key=String(button.getAttribute("data-available-channel")||"").trim();
+            if(!key) return;
+            addedChannelIds.add(key);
+            selectedChannelIds.add(key);
+            rebuildChannelUnitMap();
+            renderChannelBrowser();
+            updateOverhaulShell();
+            persistFocusedViewSelections();
+            saveStateDeferred();
+          }));
+        }
+        available.querySelectorAll("[data-channel-retry]").forEach((button)=>button.addEventListener("click",()=>void ensureChannelBrowserData({ force:true })));
+      }
+      const selectedCount=byId("selectedChannelCount");
+      const availableCount=byId("availableChannelCount");
+      if(selectedCount) selectedCount.textContent=String(addedChannelIds.size);
+      if(availableCount) availableCount.textContent=String(allAvailable.length);
+      const sourceCount=effectiveSelectedSourceIds().length;
+      const scope=byId("channelScopeSummary");
+      if(scope){
+        scope.textContent=sourceCount
+          ? `${sourceCount} source${sourceCount===1?"":"s"} in scope · ${channelsData.length} catalog channel${channelsData.length===1?"":"s"}`
+          : "Choose a source to browse channels";
+      }
+      setChannelBrowserMode(channelBrowserMode, { load:false });
+    }
+
+    async function ensureChannelBrowserData({ force=false }={}){
+      const scopeSources=effectiveSelectedSourceIds().map(String).sort();
+      const scopeKey=JSON.stringify({
+        sources:scopeSources,
+        databases:effectiveSelectedDatabaseIds().map(String).sort(),
+        tests:effectiveSelectedTestIds().map(String).sort(),
+      });
+      if(channelBrowserLoading || !scopeSources.length || (!force && channelBrowserScopeKey===scopeKey && (channelsData.length||channelBrowserErrors.length))) return;
+      channelBrowserLoading=true;
+      renderChannelBrowser();
+      try{
+        await refreshCatalogsForSelections();
+        channelBrowserScopeKey=scopeKey;
+      }finally{
+        channelBrowserLoading=false;
+        renderChannelBrowser();
+      }
+    }
+
+    function renderAnalysisLayers(){
+      const root=byId("analysisLayersList");
+      const summary=byId("layerSummary");
+      if(!root) return;
+      const masks=(state.masks||[]).map((mask)=>({
+        id:String(mask.id||""),
+        label:maskDisplayName(mask),
+        meta:mask.kind==="range"?"Range mask":"Channel mask",
+        active:selectedMaskIds.size?selectedMaskIds.has(mask.id):true,
+      }));
+      const ranges=(catalogRanges||[]).filter((range)=>!isSourceRange(range)).map((range)=>({
+        id:rangeIdentityKey(range),
+        label:range.name||range.label||`Range ${range.range_id}`,
+        meta:[formatRangeStamp(range.start_time||""), formatRangeStamp(range.end_time||"")].filter(Boolean).join(" → "),
+        active:selectedRangeKeys.has(rangeIdentityKey(range)),
+      }));
+      const overlays=Array.isArray(getActivePlot()?.analysis?.overlays) ? getActivePlot().analysis.overlays : [];
+      const groups=[
+        { kind:"mask", label:"Masks", items:masks },
+        { kind:"range", label:"Ranges", items:ranges },
+        { kind:"object", label:"Objects", items:overlays.map((overlay)=>({ id:String(overlay.id||""), label:overlay.name||overlay.label||overlay.type||"Analysis object", meta:overlayCategory(overlay), active:true })) },
+      ];
+      const total=groups.reduce((sum,group)=>sum+group.items.length,0);
+      const active=masks.filter((item)=>item.active).length+ranges.filter((item)=>item.active).length+overlays.length;
+      if(summary) summary.textContent=total ? `${active} active · ${total} available` : "No active analysis layers";
+      root.innerHTML=total ? groups.filter((group)=>group.items.length).map((group)=>`<div class="layerGroup"><div class="layerGroupHeader"><span>${escapeHtml(group.label)}</span><span>${group.items.length}</span></div>${group.items.map((item)=>`<button type="button" class="layerRow${item.active?" active":""}" data-layer-kind="${group.kind}" data-layer-id="${escAttr(item.id)}"><span class="layerState" aria-hidden="true"></span><span class="layerCopy"><span class="layerName">${escapeHtml(item.label)}</span>${item.meta?`<span class="layerMeta">${escapeHtml(item.meta)}</span>`:""}</span></button>`).join("")}</div>`).join("") : '<div class="empty">Add a mask, range, or plot object to build an analysis.</div>';
+      root.querySelectorAll("[data-layer-kind]").forEach((row)=>row.addEventListener("click",()=>{
+        const kind=row.getAttribute("data-layer-kind");
+        const id=row.getAttribute("data-layer-id");
+        if(kind==="mask"){
+          selectedMaskIds.clear();
+          if(id) selectedMaskIds.add(id);
+          setActiveToolbar("masks");
+        }else if(kind==="range"){
+          selectedRangeKeys.clear();
+          if(id) selectedRangeKeys.add(id);
+          setActiveToolbar("ranges");
+        }else{
+          setActiveToolbar("objects");
+        }
+        renderAll();
+        saveStateDeferred();
+      }));
+    }
+
     function renderSidebarExplorerLists(opts={}){
       canonicalizeChannelIdSets();
       const o={
@@ -26478,6 +26784,7 @@
         objects:true,
         options:true,
         pages:true,
+        layers:true,
         chrome:true,
         ...opts,
       };
@@ -26486,7 +26793,10 @@
         dup[`${t.__dbId}|${t.run_code}`] = (dup[`${t.__dbId}|${t.run_code}`] || 0) + 1;
       });
 
-      if(o.sources) renderSourcesTree();
+      if(o.sources){
+        renderSourcesTree();
+        applySourceQuickFilter();
+      }
       if(o.ranges) void refreshCatalogRanges();
 
       const activeSourceIdSet=new Set(effectiveSelectedSourceIds());
@@ -26517,29 +26827,7 @@
           "No tests added."
         );
       }
-      if(o.channels){
-        renderList(
-          "channelsList",
-          [...addedChannelIds]
-            .filter((name)=>!isAliasedChannelMember(name))
-            .slice()
-            .sort((a,b)=>String(channelListLabel(a)).localeCompare(String(channelListLabel(b))))
-            .map((name)=>{
-              const calc=findCalculatedByKey(channelKeyFromId(name));
-              const alias=findAliasByKey(channelKeyFromId(name));
-              return {
-                id: name,
-                primary: channelListLabel(name),
-                isCalculated: Boolean(calc),
-                isAlias: Boolean(alias),
-                calcKind: calc?.kind || null,
-              };
-            }),
-          selectedChannelIds,
-          "channel",
-          "No channels added."
-        );
-      }
+      if(o.channels) renderChannelBrowser();
       if(o.masks){
         renderList(
           "masksList",
@@ -26556,6 +26844,7 @@
       if(o.objects) renderObjectsList();
       if(o.options) renderOptionsList();
       if(o.pages) renderPagesList();
+      if(o.layers) renderAnalysisLayers();
       if(o.chrome){
         buildXAxis();
         setPreviewVisible(previewVisible);
@@ -29673,6 +29962,8 @@
             resetView:resetPlot,
           });
           plotRendered=true;
+          markAnalysisRendered(activePlot);
+          updateOverhaulShell();
           clearStatusError();
         }catch(e){
           const detail=formatPlotError(e);
@@ -30655,16 +30946,16 @@
       });
     }
 
-    const TOOLBAR_IDS=["sources","channels","masks","ranges","objects","options","pages","review","libraries"];
+    const TOOLBAR_IDS=["sources","channels","masks","ranges","objects","options","pages","layers","review","libraries"];
     const WORKSPACE_CONFIG={
       explore:{ label:"Explore", defaultTool:"sources", tools:["sources","channels"] },
-      analyze:{ label:"Analyze", defaultTool:"pages", tools:["pages","ranges","masks","objects","options"] },
+      analyze:{ label:"Analyze", defaultTool:"pages", tools:["pages","layers","ranges","masks","objects","options"] },
       review:{ label:"Review", defaultTool:"review", tools:["review"] },
       libraries:{ label:"Libraries", defaultTool:"libraries", tools:["libraries"] },
     };
     const TOOL_LABELS={
       sources:"Sources", channels:"Channels", masks:"Masks", ranges:"Ranges",
-      objects:"Objects", options:"Inspector", pages:"Pages & views",
+      objects:"Objects", options:"Inspector", pages:"Pages & views", layers:"Analysis layers",
       review:"Results", libraries:"Library index",
     };
     let currentWorkspace="explore";
@@ -30741,6 +31032,7 @@
       }
       applyToolbarUI();
       updateOverhaulShell();
+      if(next==="channels") void ensureChannelBrowserData();
       // Paint the section change before persisting. A synchronous save on the
       // click blocked the next press and made the rail feel like it ignored it.
       if(setActiveToolbar._saveT) clearTimeout(setActiveToolbar._saveT);
@@ -30799,6 +31091,28 @@
       applyToolbarUI();
     }
 
+    function analysisSelectionSignature(){
+      const sorted=(values)=>[...(values||[])].map(String).sort();
+      const activeMaskIds=sorted(effectiveSelectedMaskIds());
+      const masks=(state.masks||[])
+        .filter((mask)=>activeMaskIds.includes(String(mask.id)))
+        .map((mask)=>({ id:mask.id, kind:mask.kind, channel:mask.channel, operator:mask.operator, value:mask.value, min:mask.min, max:mask.max, range_id:mask.range_id }))
+        .sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+      return JSON.stringify({
+        sources:sorted(effectiveSelectedSourceIds()),
+        databases:sorted(effectiveSelectedDatabaseIds()),
+        tests:sorted(effectiveSelectedTestIds()),
+        channels:sorted(effectiveSelectedChannelIds()),
+        masks,
+        ranges:sorted(selectedRangeKeys),
+        view:normalizeViewType(getActivePlot()?.viewType),
+      });
+    }
+
+    function markAnalysisRendered(plot=getActivePlot()){
+      if(plot) plot._renderSignature=analysisSelectionSignature();
+    }
+
     function updateOverhaulShell(){
       const workspace=WORKSPACE_CONFIG[currentWorkspace]||WORKSPACE_CONFIG.explore;
       const root=byId("workspaceBreadcrumbRoot");
@@ -30831,14 +31145,22 @@
         primary.textContent=!hasSource?"Add a source":!hasChannels?"Choose channels":"Plot analysis";
         primary.dataset.step=!hasSource?"source":!hasChannels?"channel":"plot";
       }
-      const plotLabel=byId("headerPlotBtn")?.querySelector(".buttonLabel");
+      const plotButton=byId("headerPlotBtn");
+      const dirty=Boolean(hasPlot && getActivePlot()?._renderSignature && getActivePlot()._renderSignature!==analysisSelectionSignature());
+      const plotLabel=plotButton?.querySelector(".buttonLabel");
       if(plotLabel) plotLabel.textContent=hasPlot?"Update":"Plot";
+      if(plotButton){
+        plotButton.classList.toggle("dirty", dirty);
+        plotButton.title=dirty?"Selections changed — update the active view":"Plot or update the active view";
+        plotButton.setAttribute("aria-label", plotButton.title);
+      }
     }
 
     const OVERHAUL_COMMANDS=[
       { label:"Explore sources", group:"Navigate", action:()=>{ setActiveWorkspace("explore"); setActiveToolbar("sources"); } },
       { label:"Explore channels", group:"Navigate", action:()=>{ setActiveWorkspace("explore"); setActiveToolbar("channels"); } },
       { label:"Analyze pages and views", group:"Navigate", action:()=>{ setActiveWorkspace("analyze"); setActiveToolbar("pages"); } },
+      { label:"Analyze layers", group:"Navigate", action:()=>{ setActiveWorkspace("analyze"); setActiveToolbar("layers"); } },
       { label:"Analyze ranges", group:"Navigate", action:()=>{ setActiveWorkspace("analyze"); setActiveToolbar("ranges"); } },
       { label:"Analyze masks", group:"Navigate", action:()=>{ setActiveWorkspace("analyze"); setActiveToolbar("masks"); } },
       { label:"Open plot inspector", group:"Navigate", action:()=>{ setActiveWorkspace("analyze"); setActiveToolbar("options"); } },
@@ -30894,6 +31216,17 @@
       byId("commandPaletteBtn")?.addEventListener("click", openCommandPalette);
       byId("headerCommandBtn")?.addEventListener("click", openCommandPalette);
       byId("headerPlotBtn")?.addEventListener("click",()=>byId("loadBtn")?.click());
+      byId("sourceQuickSearch")?.addEventListener("input", applySourceQuickFilter);
+      byId("channelQuickSearch")?.addEventListener("input", renderChannelBrowser);
+      document.querySelectorAll("[data-channel-browser-tab]").forEach((tab)=>tab.addEventListener("click",()=>setChannelBrowserMode(tab.getAttribute("data-channel-browser-tab"))));
+      byId("layerAddMaskBtn")?.addEventListener("click",()=>{
+        setActiveToolbar("masks");
+        byId("addMaskBtn")?.click();
+      });
+      byId("layerAddRangeBtn")?.addEventListener("click",()=>{
+        setActiveToolbar("ranges");
+        byId("addRangeBtn")?.click();
+      });
       byId("commandPaletteBackdrop")?.addEventListener("mousedown",(e)=>{ if(e.target===e.currentTarget) closeCommandPalette(); });
       byId("commandSearch")?.addEventListener("input",(e)=>{ commandSelectionIndex=0; renderCommandPalette(e.target.value); });
       byId("commandSearch")?.addEventListener("keydown",(e)=>{
