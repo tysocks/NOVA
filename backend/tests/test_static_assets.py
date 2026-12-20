@@ -33,12 +33,18 @@ def test_overhaul_explore_and_analysis_surfaces_are_mounted() -> None:
     assert 'data-toolbar="layers"' in response.text
     assert 'id="workspacePageTabs"' in response.text
     assert 'id="layoutModeBtn"' in response.text
+    assert 'aria-keyshortcuts="Control+1"' in response.text
+    assert 'aria-keyshortcuts="Control+K"' in response.text
+    assert 'role="status" aria-live="polite"' in response.text
+    assert 'role="combobox"' in response.text
     assert 'id="reviewViewsList"' in response.text
     assert 'id="reviewExportBtn"' in response.text
     assert 'id="libraryWorkspace"' in response.text
     assert 'data-library-category="configurations"' in response.text
     assert 'id="libraryWorkspaceRows"' in response.text
     assert "function createReviewView(viewType)" in response.text
+    assert "function shortcutTargetIsEditable(target)" in response.text
+    assert '"4":"libraries"' in response.text
     assert "async function refreshLibraryWorkspace" in response.text
     assert 'createReviewView(btn.getAttribute("data-review-view"))' in response.text
     assert "bindPlotTabPointerDrag(b, p, leaf)" in response.text
@@ -59,6 +65,8 @@ def test_overhaul_css_includes_channel_and_layer_components() -> None:
     assert ".layerAction" in response.text
     assert ".layerInspector" in response.text
     assert ".railBtn.dirty::after" in response.text
+    assert ".railTooltip" in response.text
+    assert ".railBtn:focus-visible .railTooltip" in response.text
     assert ".plotEmptyState" in response.text
     assert ".reviewCreateGrid" in response.text
     assert ".reviewViewRow.active" in response.text

@@ -76,6 +76,48 @@ html.light-mode {
   height: 18px;
 }
 
+.railTooltip {
+  position: absolute;
+  z-index: 80;
+  left: calc(100% + 8px);
+  top: 50%;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+  border: 1px solid var(--nova-divider);
+  border-radius: 6px;
+  color: var(--nova-text);
+  background: var(--nova-elevated);
+  box-shadow: var(--nova-shadow);
+  font-size: 0.7rem;
+  font-weight: 500;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(2px, -50%);
+  transition: opacity 90ms ease 360ms, transform 90ms ease 360ms;
+  white-space: nowrap;
+}
+
+.railTooltip kbd {
+  padding: 2px 4px;
+  border: 1px solid var(--nova-divider);
+  border-radius: 4px;
+  color: var(--nova-text-dim);
+  background: var(--nova-surface);
+  font: inherit;
+  font-size: 0.62rem;
+  font-weight: 500;
+}
+
+.railBtn:hover .railTooltip,
+.railBtn:focus-visible .railTooltip {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
 .railBtn.dirty::after {
   content: "";
   position: absolute;
@@ -1335,4 +1377,8 @@ html.light-mode {
   .railBtn,
   .contextToolButton,
   .libraryLaunchButton { transition: color 90ms ease, background-color 90ms ease, border-color 90ms ease; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .railTooltip { transition: none; }
 }

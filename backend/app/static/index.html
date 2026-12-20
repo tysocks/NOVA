@@ -2771,28 +2771,35 @@
   <div class="app" id="novaApp" data-workspace="explore">
     <aside class="sidebar" id="sidebar">
       <nav class="toolbarRail" id="toolbarRail" aria-label="NOVA workspaces">
-        <button type="button" class="railBtn" id="appMenuBtn" title="NOVA menu" aria-label="NOVA menu" aria-haspopup="menu" aria-expanded="false" aria-controls="menu_file">
+        <button type="button" class="railBtn" id="appMenuBtn" aria-label="NOVA menu" aria-haspopup="menu" aria-expanded="false" aria-controls="menu_file">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          <span class="railTooltip" role="tooltip" aria-hidden="true"><span>NOVA menu</span></span>
         </button>
         <div class="railDivider" aria-hidden="true"></div>
-        <button type="button" class="railBtn workspaceBtn active" data-workspace="explore" title="Explore" aria-label="Explore" aria-current="page">
+        <button type="button" class="railBtn workspaceBtn active" data-workspace="explore" aria-label="Explore" aria-current="page" aria-keyshortcuts="Control+1">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 6h.01M6 18h.01"/></svg>
+          <span class="railTooltip" role="tooltip" aria-hidden="true"><span>Explore</span><kbd>Ctrl 1</kbd></span>
         </button>
-        <button type="button" class="railBtn workspaceBtn" data-workspace="analyze" title="Analyze" aria-label="Analyze">
+        <button type="button" class="railBtn workspaceBtn" data-workspace="analyze" aria-label="Analyze" aria-keyshortcuts="Control+2">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19V5M3 19h18"/><path d="m7 15 3-4 3 2 5-7"/></svg>
+          <span class="railTooltip" role="tooltip" aria-hidden="true"><span>Analyze</span><kbd>Ctrl 2</kbd></span>
         </button>
-        <button type="button" class="railBtn workspaceBtn" data-workspace="review" title="Review" aria-label="Review">
+        <button type="button" class="railBtn workspaceBtn" data-workspace="review" aria-label="Review" aria-keyshortcuts="Control+3">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l2 2 4-5"/><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg>
+          <span class="railTooltip" role="tooltip" aria-hidden="true"><span>Review</span><kbd>Ctrl 3</kbd></span>
         </button>
-        <button type="button" class="railBtn workspaceBtn" data-workspace="libraries" title="Libraries" aria-label="Libraries">
+        <button type="button" class="railBtn workspaceBtn" data-workspace="libraries" aria-label="Libraries" aria-keyshortcuts="Control+4">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v16H4zM14 4h6v16h-6z"/><path d="M7 8h.01M17 8h.01M7 16h.01M17 16h.01"/></svg>
+          <span class="railTooltip" role="tooltip" aria-hidden="true"><span>Libraries</span><kbd>Ctrl 4</kbd></span>
         </button>
         <div class="railSpacer"></div>
-        <button type="button" class="railBtn" id="commandPaletteBtn" title="Commands (Ctrl+K)" aria-label="Open command palette">
+        <button type="button" class="railBtn" id="commandPaletteBtn" aria-label="Open command palette" aria-keyshortcuts="Control+K">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          <span class="railTooltip" role="tooltip" aria-hidden="true"><span>Commands</span><kbd>Ctrl K</kbd></span>
         </button>
-        <button type="button" class="railBtn" id="loadBtn" title="Plot or update (F5)" aria-label="Plot or update">
+        <button type="button" class="railBtn" id="loadBtn" aria-label="Plot or update" aria-keyshortcuts="F5">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m10 8 6 4-6 4V8z" fill="currentColor" stroke="none"/></svg>
+          <span class="railTooltip" role="tooltip" aria-hidden="true"><span>Plot or update</span><kbd>F5</kbd></span>
         </button>
       </nav>
       <div class="toolbarBody" id="toolbarBody">
@@ -2980,7 +2987,7 @@
         </button>
       </div>
       <div class="workspaceStage">
-        <div class="plotWorkspace" id="plotWorkspace"></div>
+        <div class="plotWorkspace" id="plotWorkspace" role="tabpanel"></div>
         <section class="libraryWorkspace" id="libraryWorkspace" aria-label="Library workspace">
           <div class="libraryWorkspaceToolbar">
             <div class="libraryWorkspaceHeading">
@@ -3006,7 +3013,7 @@
         </section>
       </div>
       <footer class="statusBar" aria-label="Analysis status">
-        <div class="statusBarState" id="statusBarState"><span class="statusDot"></span><span id="statusBarText">Ready</span></div>
+        <div class="statusBarState" id="statusBarState" role="status" aria-live="polite" aria-atomic="true"><span class="statusDot" aria-hidden="true"></span><span id="statusBarText">Ready</span></div>
         <div class="statusBarSpacer"></div>
         <span class="statusBarMetric" id="statusSelectionMetric">No active selection</span>
         <span class="statusBarMetric" id="statusRowsMetric">0 rows</span>
@@ -3018,9 +3025,9 @@
     <div class="commandPalette" role="dialog" aria-modal="true" aria-label="Command palette">
       <div class="commandSearchWrap">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-        <input class="commandSearch" id="commandSearch" type="text" placeholder="Search commands…" autocomplete="off" />
+        <input class="commandSearch" id="commandSearch" type="text" placeholder="Search commands…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="commandList" aria-expanded="false" />
       </div>
-      <div class="commandList" id="commandList"></div>
+      <div class="commandList" id="commandList" role="listbox" aria-label="Available commands"></div>
     </div>
   </div>
 
@@ -3441,7 +3448,9 @@
       if(statusText) statusText.textContent=message||"Ready";
       if(statusState){
         statusState.classList.toggle("error", !!isError);
-        statusState.classList.toggle("busy", !isError && /loading|rendering|plotting|ingest|query/i.test(message));
+        const busy=!isError && /loading|rendering|plotting|ingest|query/i.test(message);
+        statusState.classList.toggle("busy", busy);
+        statusState.setAttribute("aria-busy", busy?"true":"false");
       }
       if(!e) return;
       if(!message){
@@ -18579,9 +18588,12 @@
         const tab=document.createElement("div");
         const active=page.id===activePageId;
         tab.className=`workspacePageTab${active?" active":""}`;
+        tab.id=`workspace-page-tab-${page.id}`;
         tab.setAttribute("role","tab");
         tab.setAttribute("tabindex",active?"0":"-1");
         tab.setAttribute("aria-selected",active?"true":"false");
+        tab.setAttribute("aria-controls","plotWorkspace");
+        tab.setAttribute("aria-label",page.name||"Page");
         tab.setAttribute("data-page-id",page.id);
         tab.draggable=true;
         tab.innerHTML=`<span class="workspacePageTabName">${escapeHtml(page.name||"Page")}</span><span class="workspacePageTabActions"><button type="button" data-page-duplicate title="Duplicate page" aria-label="Duplicate ${escAttr(page.name||"Page")}"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8" height="8" rx="1"/><path d="M3 10H2V2h8v1"/></svg></button><button type="button" data-page-close title="Close page" aria-label="Close ${escAttr(page.name||"Page")}" ${pages.length<=1?"disabled":""}>×</button></span>`;
@@ -18602,7 +18614,22 @@
           activate();
         });
         tab.addEventListener("keydown",(event)=>{
+          if(event.target!==tab) return;
           if(event.key==="Enter" || event.key===" "){ event.preventDefault(); activate(); }
+          else if(["ArrowLeft","ArrowRight","Home","End"].includes(event.key)){
+            event.preventDefault();
+            const tabs=[...root.querySelectorAll(".workspacePageTab")];
+            const index=tabs.indexOf(tab);
+            const target=event.key==="Home" ? tabs[0]
+              : event.key==="End" ? tabs[tabs.length-1]
+              : tabs[(index+(event.key==="ArrowRight"?1:-1)+tabs.length)%tabs.length];
+            const targetPageId=target?.getAttribute("data-page-id");
+            target?.focus();
+            target?.click();
+            if(targetPageId) requestAnimationFrame(()=>{
+              [...root.querySelectorAll(".workspacePageTab")].find((item)=>item.getAttribute("data-page-id")===targetPageId)?.focus();
+            });
+          }
         });
         tab.addEventListener("dblclick",(event)=>{
           if(event.target.closest("button")) return;
@@ -18649,6 +18676,9 @@
         });
         root.appendChild(tab);
       });
+      const plotWorkspace=byId("plotWorkspace");
+      const activeTab=root.querySelector('.workspacePageTab[aria-selected="true"]');
+      if(plotWorkspace && activeTab) plotWorkspace.setAttribute("aria-labelledby", activeTab.id);
     }
     function renderPagesList(){
       const root=byId("pagesList");
@@ -31665,7 +31695,9 @@
       if(app) app.classList.toggle("inspector-open", inspectorOpen);
       document.querySelectorAll("[data-toolbar]").forEach((btn)=>{
         const id=btn.getAttribute("data-toolbar");
-        btn.classList.toggle("active", open && id===activeToolbar);
+        const active=open && id===activeToolbar;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-pressed", active?"true":"false");
       });
       document.querySelectorAll(".toolbarSection").forEach((sec)=>{
         const id=sec.getAttribute("data-section");
@@ -31803,21 +31835,20 @@
       const dirty=Boolean(hasPlot && getActivePlot()?._renderSignature && getActivePlot()._renderSignature!==analysisSelectionSignature());
       if(plotButton){
         plotButton.classList.toggle("dirty", dirty);
-        plotButton.title=dirty?"Selections changed — plot or update (F5)":"Plot or update (F5)";
-        plotButton.setAttribute("aria-label", plotButton.title);
+        plotButton.setAttribute("aria-label", dirty?"Selections changed — plot or update":"Plot or update");
       }
     }
 
     const OVERHAUL_COMMANDS=[
-      { label:"Explore sources", group:"Navigate", action:()=>{ setActiveWorkspace("explore"); setActiveToolbar("sources"); } },
+      { label:"Explore sources", group:"Navigate", shortcut:"Ctrl+1", action:()=>{ setActiveWorkspace("explore"); setActiveToolbar("sources"); } },
       { label:"Explore channels", group:"Navigate", action:()=>{ setActiveWorkspace("explore"); setActiveToolbar("channels"); } },
-      { label:"Analyze pages and views", group:"Navigate", action:()=>{ setActiveWorkspace("analyze"); setActiveToolbar("pages"); } },
+      { label:"Analyze pages and views", group:"Navigate", shortcut:"Ctrl+2", action:()=>{ setActiveWorkspace("analyze"); setActiveToolbar("pages"); } },
       { label:"Analyze layers", group:"Navigate", action:()=>{ setActiveWorkspace("analyze"); setActiveToolbar("layers"); } },
       { label:"Analyze ranges", group:"Navigate", action:()=>{ setActiveWorkspace("analyze"); setActiveToolbar("ranges"); } },
       { label:"Analyze masks", group:"Navigate", action:()=>{ setActiveWorkspace("analyze"); setActiveToolbar("masks"); } },
       { label:"Open plot inspector", group:"Navigate", action:()=>{ setActiveWorkspace("analyze"); setActiveToolbar("options"); } },
-      { label:"Review results", group:"Navigate", action:()=>setActiveWorkspace("review") },
-      { label:"Open libraries", group:"Navigate", action:()=>setActiveWorkspace("libraries") },
+      { label:"Review results", group:"Navigate", shortcut:"Ctrl+3", action:()=>setActiveWorkspace("review") },
+      { label:"Open libraries", group:"Navigate", shortcut:"Ctrl+4", action:()=>setActiveWorkspace("libraries") },
       { label:"Plot or update analysis", group:"Run", shortcut:"F5", action:()=>byId("loadBtn")?.click() },
       { label:"Add source", group:"Create", action:()=>byId("addSourceBtn")?.click() },
       { label:"Add channel", group:"Create", action:()=>byId("addChannelBtn")?.click() },
@@ -31831,6 +31862,7 @@
     ];
     let visibleOverhaulCommands=[];
     let commandSelectionIndex=0;
+    let commandPaletteReturnFocus=null;
 
     function renderCommandPalette(query=""){
       const list=byId("commandList");
@@ -31838,34 +31870,54 @@
       const q=String(query||"").trim().toLowerCase();
       visibleOverhaulCommands=OVERHAUL_COMMANDS.filter((cmd)=>!q || `${cmd.label} ${cmd.group}`.toLowerCase().includes(q));
       commandSelectionIndex=Math.max(0, Math.min(commandSelectionIndex, visibleOverhaulCommands.length-1));
-      list.innerHTML=visibleOverhaulCommands.length ? visibleOverhaulCommands.map((cmd,idx)=>`<button type="button" class="commandItem${idx===commandSelectionIndex?" selected":""}" data-command-index="${idx}"><span class="commandItemGroup">${escapeHtml(cmd.group)}</span><span class="commandItemLabel">${escapeHtml(cmd.label)}</span>${cmd.shortcut?`<kbd>${escapeHtml(cmd.shortcut)}</kbd>`:""}</button>`).join("") : `<div class="empty">No matching commands.</div>`;
+      list.innerHTML=visibleOverhaulCommands.length ? visibleOverhaulCommands.map((cmd,idx)=>`<button type="button" role="option" id="command-item-${idx}" tabindex="-1" aria-selected="${idx===commandSelectionIndex?"true":"false"}" class="commandItem${idx===commandSelectionIndex?" selected":""}" data-command-index="${idx}"><span class="commandItemGroup">${escapeHtml(cmd.group)}</span><span class="commandItemLabel">${escapeHtml(cmd.label)}</span>${cmd.shortcut?`<kbd>${escapeHtml(cmd.shortcut)}</kbd>`:""}</button>`).join("") : `<div class="empty">No matching commands.</div>`;
       list.querySelectorAll("[data-command-index]").forEach((btn)=>btn.addEventListener("click",()=>runPaletteCommand(Number(btn.dataset.commandIndex))));
+      const search=byId("commandSearch");
+      const selected=list.querySelector('.commandItem[aria-selected="true"]');
+      if(search){
+        if(selected) search.setAttribute("aria-activedescendant", selected.id);
+        else search.removeAttribute("aria-activedescendant");
+      }
+      selected?.scrollIntoView?.({ block:"nearest" });
     }
 
     function openCommandPalette(){
       const backdrop=byId("commandPaletteBackdrop");
       const search=byId("commandSearch");
       if(!backdrop || !search) return;
+      commandPaletteReturnFocus=document.activeElement instanceof HTMLElement ? document.activeElement : null;
       backdrop.classList.add("show");
       backdrop.setAttribute("aria-hidden","false");
+      search.setAttribute("aria-expanded","true");
       search.value="";
       commandSelectionIndex=0;
       renderCommandPalette();
       requestAnimationFrame(()=>search.focus());
     }
 
-    function closeCommandPalette(){
+    function closeCommandPalette({ restoreFocus=true }={}){
       const backdrop=byId("commandPaletteBackdrop");
       if(!backdrop) return;
       backdrop.classList.remove("show");
       backdrop.setAttribute("aria-hidden","true");
+      const search=byId("commandSearch");
+      search?.setAttribute("aria-expanded","false");
+      search?.removeAttribute("aria-activedescendant");
+      const returnFocus=commandPaletteReturnFocus;
+      commandPaletteReturnFocus=null;
+      if(restoreFocus && returnFocus?.isConnected) requestAnimationFrame(()=>returnFocus.focus());
     }
 
     function runPaletteCommand(index){
       const command=visibleOverhaulCommands[index];
       if(!command) return;
-      closeCommandPalette();
+      closeCommandPalette({ restoreFocus:false });
       command.action();
+    }
+
+    function shortcutTargetIsEditable(target){
+      if(!(target instanceof Element)) return false;
+      return Boolean(target.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]'));
     }
 
     function bindOverhaulShell(){
@@ -31901,9 +31953,19 @@
         else if(e.key==="ArrowUp"){ e.preventDefault(); commandSelectionIndex=Math.max(0, commandSelectionIndex-1); renderCommandPalette(e.currentTarget.value); }
         else if(e.key==="Enter"){ e.preventDefault(); runPaletteCommand(commandSelectionIndex); }
         else if(e.key==="Escape"){ e.preventDefault(); closeCommandPalette(); }
+        else if(e.key==="Tab"){ e.preventDefault(); e.currentTarget.focus(); }
       });
       window.addEventListener("keydown",(e)=>{
-        if((e.ctrlKey||e.metaKey) && !e.shiftKey && String(e.key).toLowerCase()==="k"){
+        const modifier=e.ctrlKey||e.metaKey;
+        const workspaceShortcut=modifier && !e.shiftKey && !e.altKey && !shortcutTargetIsEditable(e.target)
+          ? ({ "1":"explore", "2":"analyze", "3":"review", "4":"libraries" })[String(e.key)]
+          : null;
+        if(workspaceShortcut){
+          e.preventDefault();
+          if(byId("commandPaletteBackdrop")?.classList.contains("show")) closeCommandPalette({ restoreFocus:false });
+          setActiveWorkspace(workspaceShortcut);
+          document.querySelector(`.workspaceBtn[data-workspace="${workspaceShortcut}"]`)?.focus();
+        }else if(modifier && !e.shiftKey && String(e.key).toLowerCase()==="k"){
           e.preventDefault();
           const open=byId("commandPaletteBackdrop")?.classList.contains("show");
           if(open) closeCommandPalette(); else openCommandPalette();
