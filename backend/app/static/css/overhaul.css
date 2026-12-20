@@ -989,6 +989,210 @@ html.light-mode {
   line-height: 1.45;
 }
 
+.libraryCategoryList {
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 2px 6px 10px;
+  overflow-y: auto;
+}
+
+.libraryCategoryRow {
+  width: 100%;
+  min-height: 34px;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 7px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--nova-text-dim);
+  font-size: 0.75rem;
+  text-align: left;
+}
+
+.libraryCategoryRow:hover { color: var(--nova-text); background: var(--nova-hover); }
+.libraryCategoryRow.active { color: var(--nova-text); background: var(--nova-active); }
+.libraryCategoryRow:focus-visible { outline: none; box-shadow: var(--nova-focus-ring); }
+
+.libraryCategoryIcon {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  color: var(--nova-text-dim);
+}
+
+.libraryCategoryRow.active .libraryCategoryIcon { color: var(--nova-accent-strong); }
+.libraryCategoryIcon svg { width: 15px; height: 15px; }
+.libraryCategoryCount {
+  min-width: 18px;
+  color: var(--nova-text-dim);
+  font-size: 0.66rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.libraryWorkspace {
+  min-width: 0;
+  min-height: 0;
+  display: none;
+  flex: 1 1 auto;
+  flex-direction: column;
+  background: var(--nova-view-bg);
+}
+
+.app[data-workspace="libraries"] .workspaceStage .plotWorkspace { display: none; }
+.app[data-workspace="libraries"] .libraryWorkspace { display: flex; }
+
+.libraryWorkspaceToolbar {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--nova-divider);
+}
+
+.libraryWorkspaceHeading { min-width: 0; }
+.libraryWorkspaceHeading h1 {
+  margin: 0;
+  color: var(--nova-text);
+  font-size: 0.96rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.libraryWorkspaceHeading p {
+  margin: 3px 0 0;
+  color: var(--nova-text-dim);
+  font-size: 0.7rem;
+}
+
+.libraryWorkspaceActions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.libraryWorkspaceSearch {
+  width: min(260px, 30vw);
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border: 1px solid var(--nova-divider);
+  border-radius: 6px;
+  background: var(--nova-input-bg);
+  color: var(--nova-text-dim);
+}
+.libraryWorkspaceSearch:focus-within { box-shadow: var(--nova-focus-ring); }
+.libraryWorkspaceSearch svg { width: 14px; height: 14px; flex: 0 0 auto; }
+.libraryWorkspaceSearch input {
+  min-width: 0;
+  flex: 1 1 auto;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--nova-text);
+  font: inherit;
+  font-size: 0.74rem;
+}
+
+.libraryWorkspaceManage,
+.libraryRecordAction {
+  width: auto;
+  border: 1px solid var(--nova-divider);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--nova-text);
+}
+.libraryWorkspaceManage { height: 30px; padding: 0 10px; font-size: 0.72rem; }
+.libraryWorkspaceManage:hover,
+.libraryRecordAction:hover { background: var(--nova-hover); }
+.libraryWorkspaceManage:focus-visible,
+.libraryRecordAction:focus-visible { outline: none; box-shadow: var(--nova-focus-ring); }
+
+.libraryWorkspaceMeta {
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--nova-divider);
+  color: var(--nova-text-dim);
+  font-size: 0.67rem;
+}
+.libraryWorkspaceMeta span:last-child { margin-left: auto; }
+.libraryWorkspaceMeta .error { color: var(--nova-danger); }
+
+.libraryWorkspaceTableWrap {
+  position: relative;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+}
+
+.libraryWorkspaceTable {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.75rem;
+}
+.libraryWorkspaceTable th,
+.libraryWorkspaceTable td {
+  height: 36px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--nova-divider);
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.libraryWorkspaceTable th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 32px;
+  color: var(--nova-text-dim);
+  background: var(--nova-view-bg);
+  font-size: 0.66rem;
+  font-weight: 600;
+}
+.libraryWorkspaceTable th:first-child { width: 25%; }
+.libraryWorkspaceTable th:nth-child(2) { width: 42%; }
+.libraryWorkspaceTable th:nth-child(3) { width: 23%; }
+.libraryWorkspaceTable th:last-child { width: 72px; }
+.libraryWorkspaceTable tbody tr:hover { background: var(--nova-hover); }
+.libraryRecordName { color: var(--nova-text); font-weight: 500; }
+.libraryRecordDetail,
+.libraryRecordMeta { color: var(--nova-text-dim); }
+.libraryRecordAction { height: 25px; padding: 0 8px; font-size: 0.66rem; }
+
+.libraryWorkspaceEmpty {
+  padding: 32px 18px;
+  color: var(--nova-text-dim);
+  font-size: 0.76rem;
+  text-align: center;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .workspaceLanding {
   padding: 12px 10px 18px;
   overflow-y: auto;
@@ -1120,6 +1324,11 @@ html.light-mode {
 
 @media (max-width: 760px) {
   .toolbarBody { position: absolute; z-index: 40; left: var(--nova-activity-width); top: 0; bottom: 0; box-shadow: var(--nova-shadow); }
+  .libraryWorkspaceToolbar { align-items: flex-start; flex-direction: column; gap: 8px; }
+  .libraryWorkspaceActions { width: 100%; }
+  .libraryWorkspaceSearch { width: auto; flex: 1 1 auto; }
+  .libraryWorkspaceTable th:nth-child(3),
+  .libraryWorkspaceTable td:nth-child(3) { display: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

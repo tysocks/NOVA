@@ -2949,17 +2949,19 @@
           </div>
         </section>
         <section class="toolbarSection" data-section="libraries" id="section_libraries">
-          <div class="toolbarSectionHeader"><h3>Libraries</h3></div>
-          <div class="workspaceLanding">
-            <p class="workspaceLandingIntro">Manage reusable analysis definitions and connections in one place.</p>
-            <div class="libraryLaunchList">
-              <button type="button" class="libraryLaunchButton" data-command-target="file_configManager"><span>Configurations</span><span>›</span></button>
-              <button type="button" class="libraryLaunchButton" data-command-target="file_databaseManager"><span>Databases</span><span>›</span></button>
-              <button type="button" class="libraryLaunchButton" data-command-target="file_unitManager"><span>Units</span><span>›</span></button>
-              <button type="button" class="libraryLaunchButton" data-command-target="file_rangeDefinitionManager"><span>Range definitions</span><span>›</span></button>
-              <button type="button" class="libraryLaunchButton" data-command-target="file_ingestionManager"><span>Ingestion rules</span><span>›</span></button>
-              <button type="button" class="libraryLaunchButton" data-command-target="file_limitManager"><span>Limits</span><span>›</span></button>
+          <div class="toolbarSectionHeader">
+            <h3>Libraries</h3>
+            <div class="headerBtns">
+              <button type="button" class="addBtn" id="libraryRefreshBtn" title="Refresh libraries" aria-label="Refresh libraries">↻</button>
             </div>
+          </div>
+          <div class="libraryCategoryList" id="libraryCategoryList" role="listbox" aria-label="Library categories">
+            <button type="button" class="libraryCategoryRow active" data-library-category="configurations" role="option" aria-selected="true"><span class="libraryCategoryIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h6M8 16h4"/></svg></span><span>Configurations</span><span class="libraryCategoryCount" data-library-count="configurations">—</span></button>
+            <button type="button" class="libraryCategoryRow" data-library-category="databases" role="option" aria-selected="false"><span class="libraryCategoryIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span><span>Databases</span><span class="libraryCategoryCount" data-library-count="databases">—</span></button>
+            <button type="button" class="libraryCategoryRow" data-library-category="units" role="option" aria-selected="false"><span class="libraryCategoryIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 17 17 4l3 3L7 20H4v-3zM11 10l3 3M8 13l3 3"/></svg></span><span>Units</span><span class="libraryCategoryCount" data-library-count="units">—</span></button>
+            <button type="button" class="libraryCategoryRow" data-library-category="ranges" role="option" aria-selected="false"><span class="libraryCategoryIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M5 6v12M19 6v12M5 12h14"/></svg></span><span>Range definitions</span><span class="libraryCategoryCount" data-library-count="ranges">—</span></button>
+            <button type="button" class="libraryCategoryRow" data-library-category="ingestion" role="option" aria-selected="false"><span class="libraryCategoryIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg></span><span>Ingestion rules</span><span class="libraryCategoryCount" data-library-count="ingestion">—</span></button>
+            <button type="button" class="libraryCategoryRow" data-library-category="limits" role="option" aria-selected="false"><span class="libraryCategoryIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 18V6M4 18h16M7 14l4-5 3 3 4-6"/><path d="M18 6v4"/></svg></span><span>Limits</span><span class="libraryCategoryCount" data-library-count="limits">—</span></button>
           </div>
         </section>
       </div>
@@ -2979,6 +2981,29 @@
       </div>
       <div class="workspaceStage">
         <div class="plotWorkspace" id="plotWorkspace"></div>
+        <section class="libraryWorkspace" id="libraryWorkspace" aria-label="Library workspace">
+          <div class="libraryWorkspaceToolbar">
+            <div class="libraryWorkspaceHeading">
+              <h1 id="libraryWorkspaceTitle">Configurations</h1>
+              <p id="libraryWorkspaceDescription">Reusable analysis selections and plot setup.</p>
+            </div>
+            <div class="libraryWorkspaceActions">
+              <label class="libraryWorkspaceSearch">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+                <input id="libraryWorkspaceSearch" type="search" placeholder="Search configurations…" autocomplete="off" />
+              </label>
+              <button type="button" class="libraryWorkspaceManage" id="libraryWorkspaceManageBtn">Open manager</button>
+            </div>
+          </div>
+          <div class="libraryWorkspaceMeta"><span id="libraryWorkspaceCount">0 records</span><span id="libraryWorkspaceState">Loading…</span></div>
+          <div class="libraryWorkspaceTableWrap">
+            <table class="libraryWorkspaceTable">
+              <thead><tr><th>Name</th><th>Details</th><th>Updated / status</th><th><span class="srOnly">Actions</span></th></tr></thead>
+              <tbody id="libraryWorkspaceRows"></tbody>
+            </table>
+            <div class="libraryWorkspaceEmpty" id="libraryWorkspaceEmpty" hidden></div>
+          </div>
+        </section>
       </div>
       <footer class="statusBar" aria-label="Analysis status">
         <div class="statusBarState" id="statusBarState"><span class="statusDot"></span><span id="statusBarText">Ready</span></div>
@@ -18769,6 +18794,178 @@
         root.appendChild(button);
       });
     }
+    function libraryRecordRows(category, rows){
+      const list=Array.isArray(rows)?rows:[];
+      if(category==="configurations") return list.map((row)=>({
+        id:String(row.id||""),
+        name:String(row.name||"Configuration"),
+        detail:`${(row.channels||[]).length} channels · ${(row.masks||[]).length} masks`,
+        meta:formatConfigUpdatedAt(row.updated_at||row.savedAt),
+      }));
+      if(category==="databases") return list.map((row)=>{
+        const postgres=String(row.type||"").toLowerCase()==="postgres";
+        const location=postgres ? `${row.host||"localhost"}:${row.port||5432}` : String(row.catalog_path||"No catalog path");
+        return {
+          id:String(row.id||""),
+          name:String(row.name||"Database"),
+          detail:`${postgres?"PostgreSQL":"DuckDB"} · ${location}`,
+          meta:[row.is_default?"Default":"", formatConfigUpdatedAt(row.updated_at)].filter(Boolean).join(" · ")||"—",
+        };
+      });
+      if(category==="units") return list.map((row)=>({
+        id:String(row.id||""),
+        name:String(row.name||"Unit category"),
+        detail:`Preferred: ${row.preferred||"—"}`,
+        meta:`${(row.units||[]).length} translation${(row.units||[]).length===1?"":"s"}`,
+      }));
+      if(category==="ranges") return list.map((row)=>({
+        id:String(row.id||""),
+        name:String(row.name||"Range definition"),
+        detail:`${(row.nodes||[]).length} node${(row.nodes||[]).length===1?"":"s"}${row.description?` · ${row.description}`:""}`,
+        meta:formatConfigUpdatedAt(row.updated_at),
+      }));
+      if(category==="ingestion") return list.map((row)=>{
+        const mode=String(row.channels?.mode||"all");
+        const mapped=(row.channels?.include||[]).length;
+        return {
+          id:String(row.id||""),
+          name:String(row.name||"Ingestion rule"),
+          detail:`${mode==="all"?"All channels":`${mapped} mapped channels`}${row.note?` · ${row.note}`:""}`,
+          meta:formatConfigUpdatedAt(row.updated_at),
+        };
+      });
+      return list.map((row)=>({
+        id:String(row.id||""),
+        name:String(row.name||"Limit"),
+        detail:`${row.unit||"Unitless"} · ${(row.thresholds||[]).length} threshold${(row.thresholds||[]).length===1?"":"s"}`,
+        meta:(row.thresholds||[]).map((threshold)=>`${threshold.type||"warn"} ${threshold.direction||"upper"}`).join(" · ")||"No thresholds",
+      }));
+    }
+    async function fetchLibraryWorkspaceCategory(category){
+      if(category==="configurations"){
+        await migrateLegacyConfigLibraryIfNeeded();
+        const data=await getJson("/api/config-library");
+        return (Array.isArray(data?.configs)?data.configs:[]).map(normalizeConfigRow).filter(Boolean);
+      }
+      if(category==="databases"){
+        const data=await getJson("/api/database-library");
+        databaseLibrary=(Array.isArray(data?.databases)?data.databases:[]).filter((row)=>!isHiddenLocalCatalogProfile(row));
+        activeCatalogId=data?.active_catalog_id||activeCatalogId;
+        return databaseLibrary;
+      }
+      if(category==="units"){
+        const data=await getJson("/api/unit-library");
+        unitLibrary={ categories:Array.isArray(data?.categories)?data.categories:[] };
+        return unitLibrary.categories;
+      }
+      if(category==="ranges"){
+        const data=await getJson("/api/range-definition-library");
+        rangeDefinitionLibrary=Array.isArray(data?.definitions)?data.definitions:[];
+        return rangeDefinitionLibrary;
+      }
+      if(category==="ingestion"){
+        const data=await getJson("/api/ingestion-library");
+        ingestionLibrary=Array.isArray(data?.rules)?data.rules:[];
+        return ingestionLibrary;
+      }
+      const data=await getJson("/api/limit-library");
+      limitLibrary=normalizeLimitLibrary(data?.limits);
+      return limitLibrary;
+    }
+    function renderLibraryCategoryState(){
+      document.querySelectorAll("[data-library-category]").forEach((button)=>{
+        const category=button.getAttribute("data-library-category");
+        const active=category===activeLibraryCategory;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-selected", active?"true":"false");
+      });
+      document.querySelectorAll("[data-library-count]").forEach((count)=>{
+        const category=count.getAttribute("data-library-count");
+        const entry=libraryWorkspaceCache.get(category);
+        count.textContent=entry?.error?"!":entry?String(entry.rows.length):"—";
+      });
+    }
+    function renderLibraryWorkspace(){
+      const config=LIBRARY_WORKSPACE_CATEGORIES[activeLibraryCategory];
+      const title=byId("libraryWorkspaceTitle");
+      const description=byId("libraryWorkspaceDescription");
+      const search=byId("libraryWorkspaceSearch");
+      const count=byId("libraryWorkspaceCount");
+      const stateEl=byId("libraryWorkspaceState");
+      const body=byId("libraryWorkspaceRows");
+      const empty=byId("libraryWorkspaceEmpty");
+      if(!config || !body || !empty) return;
+      if(title) title.textContent=config.title;
+      if(description) description.textContent=config.description;
+      if(search) search.placeholder=config.search;
+      renderLibraryCategoryState();
+      const entry=libraryWorkspaceCache.get(activeLibraryCategory);
+      if(!entry){
+        body.innerHTML="";
+        empty.hidden=false;
+        empty.textContent="Loading library records…";
+        if(count) count.textContent="—";
+        if(stateEl){ stateEl.textContent="Loading…"; stateEl.classList.remove("error"); }
+        return;
+      }
+      if(entry.error){
+        body.innerHTML="";
+        empty.hidden=false;
+        empty.textContent="This library could not be loaded. Check the backend connection and refresh.";
+        if(count) count.textContent="0 records";
+        if(stateEl){ stateEl.textContent=entry.error; stateEl.classList.add("error"); }
+        return;
+      }
+      const query=String(search?.value||"").trim().toLowerCase();
+      const rows=entry.rows.filter((row)=>!query || `${row.name} ${row.detail} ${row.meta}`.toLowerCase().includes(query));
+      if(count) count.textContent=`${entry.rows.length} record${entry.rows.length===1?"":"s"}`;
+      if(stateEl){
+        stateEl.textContent=query?`${rows.length} shown`:"Up to date";
+        stateEl.classList.remove("error");
+      }
+      body.innerHTML=rows.map((row)=>`<tr data-library-record="${escAttr(row.id)}">
+        <td class="libraryRecordName" title="${escAttr(row.name)}">${escapeHtml(row.name)}</td>
+        <td class="libraryRecordDetail" title="${escAttr(row.detail)}">${escapeHtml(row.detail||"—")}</td>
+        <td class="libraryRecordMeta" title="${escAttr(row.meta)}">${escapeHtml(row.meta||"—")}</td>
+        <td><button type="button" class="libraryRecordAction" data-library-manage="${escAttr(activeLibraryCategory)}" aria-label="Manage ${escAttr(row.name)}">Manage</button></td>
+      </tr>`).join("");
+      empty.hidden=Boolean(rows.length);
+      empty.textContent=query?`No ${config.title.toLowerCase()} match “${search?.value||""}”.`:`No ${config.title.toLowerCase()} have been created yet.`;
+      body.querySelectorAll("[data-library-manage]").forEach((button)=>button.addEventListener("click",()=>openLibraryManager(button.getAttribute("data-library-manage"))));
+    }
+    async function refreshLibraryWorkspace({ all=true }={}){
+      const token=++libraryWorkspaceLoadToken;
+      const categories=all?Object.keys(LIBRARY_WORKSPACE_CATEGORIES):[activeLibraryCategory];
+      categories.forEach((category)=>libraryWorkspaceCache.delete(category));
+      renderLibraryWorkspace();
+      await Promise.all(categories.map(async(category)=>{
+        try{
+          const raw=await fetchLibraryWorkspaceCategory(category);
+          libraryWorkspaceCache.set(category, { rows:libraryRecordRows(category, raw), error:"" });
+        }catch(error){
+          libraryWorkspaceCache.set(category, { rows:[], error:String(error?.message||error) });
+        }
+        if(token===libraryWorkspaceLoadToken){
+          renderLibraryCategoryState();
+          if(category===activeLibraryCategory) renderLibraryWorkspace();
+        }
+      }));
+      if(token===libraryWorkspaceLoadToken) renderLibraryWorkspace();
+    }
+    function setLibraryWorkspaceCategory(category){
+      if(!LIBRARY_WORKSPACE_CATEGORIES[category]) return;
+      activeLibraryCategory=category;
+      localStorage.setItem("nova.libraryCategory.v1", category);
+      const search=byId("libraryWorkspaceSearch");
+      if(search) search.value="";
+      renderLibraryWorkspace();
+      if(!libraryWorkspaceCache.has(category)) void refreshLibraryWorkspace({ all:false });
+    }
+    function openLibraryManager(category=activeLibraryCategory){
+      const config=LIBRARY_WORKSPACE_CATEGORIES[category];
+      if(!config) return;
+      byId(config.managerId)?.click();
+    }
     function setPlotViewType(id, viewType){
       const p=plots.find((x)=>x.id===id); if(!p) return;
       const prevVt=normalizeViewType(p.viewType);
@@ -31399,6 +31596,18 @@
       objects:"Objects", options:"Inspector", pages:"Pages & views", layers:"Analysis layers",
       review:"Results", libraries:"Library index",
     };
+    const LIBRARY_WORKSPACE_CATEGORIES={
+      configurations:{ title:"Configurations", description:"Reusable analysis selections, calculated channels, masks, and plot setup.", managerId:"file_configManager", search:"Search configurations…" },
+      databases:{ title:"Databases", description:"Catalogs and database connections available to NOVA.", managerId:"file_databaseManager", search:"Search databases…" },
+      units:{ title:"Units", description:"Preferred units and conversion formulas used across telemetry channels.", managerId:"file_unitManager", search:"Search unit categories…" },
+      ranges:{ title:"Range definitions", description:"Reusable rules that derive named analysis intervals from signals.", managerId:"file_rangeDefinitionManager", search:"Search range definitions…" },
+      ingestion:{ title:"Ingestion rules", description:"Reusable file-ingestion, channel mapping, and catalog rules.", managerId:"file_ingestionManager", search:"Search ingestion rules…" },
+      limits:{ title:"Limits", description:"Reusable warning, failure, and error thresholds for review summaries.", managerId:"file_limitManager", search:"Search limits…" },
+    };
+    let activeLibraryCategory=localStorage.getItem("nova.libraryCategory.v1")||"configurations";
+    if(!LIBRARY_WORKSPACE_CATEGORIES[activeLibraryCategory]) activeLibraryCategory="configurations";
+    const libraryWorkspaceCache=new Map();
+    let libraryWorkspaceLoadToken=0;
     let currentWorkspace="explore";
 
     function workspaceForTool(tool){
@@ -31435,6 +31644,7 @@
       }
       updateOverhaulShell();
       if(next==="review") renderReviewWorkspace();
+      if(next==="libraries") void refreshLibraryWorkspace({ all:true });
     }
 
     function applyToolbarUI(){
@@ -31488,6 +31698,9 @@
       updateOverhaulShell();
       if(next==="channels") void ensureChannelBrowserData();
       if(next==="review") renderReviewWorkspace();
+      if(next==="libraries"){
+        renderLibraryWorkspace();
+      }
       // Paint the section change before persisting. A synchronous save on the
       // click blocked the next press and made the rail feel like it ignored it.
       if(setActiveToolbar._saveT) clearTimeout(setActiveToolbar._saveT);
@@ -31694,6 +31907,10 @@
         createReviewView(btn.getAttribute("data-review-view"));
       }));
       byId("reviewExportBtn")?.addEventListener("click",()=>byId("file_export")?.click());
+      document.querySelectorAll("[data-library-category]").forEach((button)=>button.addEventListener("click",()=>setLibraryWorkspaceCategory(button.getAttribute("data-library-category"))));
+      byId("libraryRefreshBtn")?.addEventListener("click",()=>void refreshLibraryWorkspace({ all:true }));
+      byId("libraryWorkspaceSearch")?.addEventListener("input", renderLibraryWorkspace);
+      byId("libraryWorkspaceManageBtn")?.addEventListener("click",()=>openLibraryManager());
       updateOverhaulShell();
     }
 
