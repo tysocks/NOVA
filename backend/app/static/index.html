@@ -2979,6 +2979,7 @@
       </div>
     </aside>
     <div class="sidebarResizer" id="sidebarResizer" title="Drag to resize"></div>
+    <button type="button" class="sidebarOverlayBackdrop" id="sidebarOverlayBackdrop" aria-label="Close context sidebar" aria-hidden="true" tabindex="-1"></button>
     <main class="main">
       <div class="pageTabBar" id="pageTabBar">
         <div class="pageTabs" id="workspacePageTabs" role="tablist" aria-label="Analysis pages"></div>
@@ -31654,15 +31655,40 @@
     let libraryWorkspaceLoadToken=0;
     let currentWorkspace="explore";
     let sidebarCollapsed=localStorage.getItem("nova.sidebarCollapsed.v1")==="1";
+    let sidebarOverlayDismissed=false;
+    const SIDEBAR_OVERLAY_MEDIA="(max-width: 760px)";
 
     function workspaceForTool(tool){
       return Object.keys(WORKSPACE_CONFIG).find((key)=>WORKSPACE_CONFIG[key].tools.includes(tool))||"explore";
+    }
+
+    function sidebarUsesOverlay(){
+      return Boolean(window.matchMedia?.(SIDEBAR_OVERLAY_MEDIA).matches);
+    }
+
+    function sidebarPanelIsOpen(){
+      return Boolean(activeToolbar) && !sidebarCollapsed && !(sidebarUsesOverlay() && sidebarOverlayDismissed);
+    }
+
+    function focusCurrentWorkspaceButton(){
+      document.querySelector(`.workspaceBtn[data-workspace="${currentWorkspace}"]`)?.focus();
+    }
+
+    function setSidebarOverlayDismissed(dismissed, { announce=true }={}){
+      sidebarOverlayDismissed=Boolean(dismissed);
+      applyToolbarUI();
+      if(sidebarOverlayDismissed) requestAnimationFrame(focusCurrentWorkspaceButton);
+      if(announce){
+        const status=byId("statusBarText");
+        if(status) status.textContent=sidebarOverlayDismissed?"Context sidebar closed.":"Context sidebar opened.";
+      }
     }
 
     function setSidebarCollapsed(collapsed, { persist=true, announce=true, apply=true }={}){
       const toolbarBody=byId("toolbarBody");
       const focusWasInToolbar=Boolean(toolbarBody?.contains(document.activeElement));
       sidebarCollapsed=Boolean(collapsed);
+      if(!sidebarCollapsed) sidebarOverlayDismissed=false;
       if(persist) localStorage.setItem("nova.sidebarCollapsed.v1", sidebarCollapsed?"1":"0");
       const button=byId("sidebarCollapseBtn");
       if(button){
@@ -31671,9 +31697,7 @@
         button.title=sidebarCollapsed?"Expand sidebar (Ctrl+B)":"Collapse sidebar (Ctrl+B)";
       }
       if(apply) applyToolbarUI();
-      if(sidebarCollapsed && focusWasInToolbar) requestAnimationFrame(()=>{
-        document.querySelector(`.workspaceBtn[data-workspace="${currentWorkspace}"]`)?.focus();
-      });
+      if(sidebarCollapsed && focusWasInToolbar) requestAnimationFrame(focusCurrentWorkspaceButton);
       if(announce){
         const status=byId("statusBarText");
         if(status) status.textContent=sidebarCollapsed?"Context sidebar collapsed.":"Context sidebar expanded.";
@@ -31682,8 +31706,13 @@
 
     function setActiveWorkspace(id, { keepTool=false, revealSidebar=true }={}){
       const next=WORKSPACE_CONFIG[id]?id:"explore";
-      const revealingSidebar=revealSidebar && sidebarCollapsed;
-      if(revealingSidebar) setSidebarCollapsed(false, { announce:true, apply:false });
+      const revealingSidebar=revealSidebar && (sidebarCollapsed || sidebarOverlayDismissed);
+      if(revealingSidebar){
+        if(sidebarCollapsed) setSidebarCollapsed(false, { announce:false, apply:false });
+        sidebarOverlayDismissed=false;
+        const status=byId("statusBarText");
+        if(status) status.textContent="Context sidebar expanded.";
+      }
       if(next!=="analyze" && layoutEditing) setLayoutEditing(false, { silent:true });
       if(next!=="analyze"){
         const clearRangeHighlight=activeLayerSelection?.kind==="range";
@@ -31719,15 +31748,21 @@
     function applyToolbarUI(){
       const sidebar=byId("sidebar");
       const app=byId("novaApp");
-      const open=Boolean(activeToolbar) && !sidebarCollapsed;
+      const open=sidebarPanelIsOpen();
       const inspectorOpen=open && (activeToolbar==="options" || Boolean(activeLayerSelection));
       if(sidebar){
         sidebar.classList.toggle("toolbar-open", open);
-        sidebar.classList.toggle("sidebar-collapsed", sidebarCollapsed);
+        sidebar.classList.toggle("sidebar-collapsed", !open);
       }
       if(app) app.classList.toggle("inspector-open", inspectorOpen);
       const collapseButton=byId("sidebarCollapseBtn");
-      if(collapseButton) collapseButton.setAttribute("aria-expanded", sidebarCollapsed?"false":"true");
+      if(collapseButton) collapseButton.setAttribute("aria-expanded", open?"true":"false");
+      const overlayBackdrop=byId("sidebarOverlayBackdrop");
+      const showBackdrop=open && sidebarUsesOverlay();
+      if(overlayBackdrop){
+        overlayBackdrop.classList.toggle("show", showBackdrop);
+        overlayBackdrop.setAttribute("aria-hidden", showBackdrop?"false":"true");
+      }
       document.querySelectorAll("[data-toolbar]").forEach((btn)=>{
         const id=btn.getAttribute("data-toolbar");
         const active=id===activeToolbar;
@@ -31746,7 +31781,10 @@
     function setActiveToolbar(id, { syncWorkspace=true }={}){
       const next=(id && TOOLBAR_IDS.includes(id)) ? id : null;
       if(activeToolbar===next){
-        if(next && sidebarCollapsed) setSidebarCollapsed(false);
+        if(next && (sidebarCollapsed || sidebarOverlayDismissed)){
+          if(sidebarCollapsed) setSidebarCollapsed(false);
+          else setSidebarOverlayDismissed(false);
+        }
         return;
       }
       if(next!=="layers"){
@@ -31877,6 +31915,21 @@
       }
     }
 
+    function closeContextSidebar(){
+      if(sidebarUsesOverlay()) setSidebarOverlayDismissed(true);
+      else setSidebarCollapsed(true);
+    }
+
+    function toggleContextSidebar(){
+      if(sidebarUsesOverlay()){
+        if(sidebarPanelIsOpen()) setSidebarOverlayDismissed(true);
+        else if(sidebarCollapsed) setSidebarCollapsed(false);
+        else setSidebarOverlayDismissed(false);
+        return;
+      }
+      setSidebarCollapsed(!sidebarCollapsed);
+    }
+
     const OVERHAUL_COMMANDS=[
       { label:"Explore sources", group:"Navigate", shortcut:"Ctrl+1", action:()=>{ setActiveWorkspace("explore"); setActiveToolbar("sources"); } },
       { label:"Explore channels", group:"Navigate", action:()=>{ setActiveWorkspace("explore"); setActiveToolbar("channels"); } },
@@ -31894,7 +31947,7 @@
       { label:"Add cursor review view", group:"Create", action:()=>createReviewView("cursor") },
       { label:"Add summary review view", group:"Create", action:()=>createReviewView("summary") },
       { label:"Add legend review view", group:"Create", action:()=>createReviewView("legend") },
-      { label:"Toggle context sidebar", group:"View", shortcut:"Ctrl+B", action:()=>setSidebarCollapsed(!sidebarCollapsed) },
+      { label:"Toggle context sidebar", group:"View", shortcut:"Ctrl+B", action:toggleContextSidebar },
       { label:"Toggle layout mode", group:"View", action:()=>{ setActiveWorkspace("analyze", { keepTool:true }); setLayoutEditing(!layoutEditing); } },
       { label:"Preferences", group:"Application", shortcut:"Ctrl+,", action:()=>byId("file_preferences")?.click() },
       { label:"Export", group:"Application", shortcut:"Ctrl+Shift+E", action:()=>byId("file_export")?.click() },
@@ -31961,7 +32014,8 @@
 
     function bindOverhaulShell(){
       byId("commandPaletteBtn")?.addEventListener("click", openCommandPalette);
-      byId("sidebarCollapseBtn")?.addEventListener("click",()=>setSidebarCollapsed(true));
+      byId("sidebarCollapseBtn")?.addEventListener("click", closeContextSidebar);
+      byId("sidebarOverlayBackdrop")?.addEventListener("click", closeContextSidebar);
       byId("workspaceAddPageBtn")?.addEventListener("click", addPage);
       byId("layoutModeBtn")?.addEventListener("click",()=>setLayoutEditing(!layoutEditing));
       byId("closeInspectorBtn")?.addEventListener("click",()=>{
@@ -32005,8 +32059,8 @@
         if(sidebarShortcut){
           e.preventDefault();
           if(byId("commandPaletteBackdrop")?.classList.contains("show")) closeCommandPalette({ restoreFocus:false });
-          setSidebarCollapsed(!sidebarCollapsed);
-          if(!sidebarCollapsed) byId("sidebarCollapseBtn")?.focus();
+          toggleContextSidebar();
+          if(sidebarPanelIsOpen()) byId("sidebarCollapseBtn")?.focus();
         }else if(workspaceShortcut){
           e.preventDefault();
           if(byId("commandPaletteBackdrop")?.classList.contains("show")) closeCommandPalette({ restoreFocus:false });
@@ -32018,8 +32072,20 @@
           if(open) closeCommandPalette(); else openCommandPalette();
         }else if(e.key==="Escape" && byId("commandPaletteBackdrop")?.classList.contains("show")){
           closeCommandPalette();
+        }else if(e.key==="Escape" && sidebarUsesOverlay() && sidebarPanelIsOpen()){
+          e.preventDefault();
+          closeContextSidebar();
         }
       }, true);
+      const sidebarMedia=window.matchMedia?.(SIDEBAR_OVERLAY_MEDIA);
+      sidebarMedia?.addEventListener?.("change",(event)=>{
+        if(!event.matches && sidebarOverlayDismissed){
+          sidebarOverlayDismissed=false;
+          const status=byId("statusBarText");
+          if(status) status.textContent="Context sidebar expanded.";
+        }
+        applyToolbarUI();
+      });
       document.querySelectorAll("[data-command-target]").forEach((btn)=>btn.addEventListener("click",()=>byId(btn.getAttribute("data-command-target"))?.click()));
       document.querySelectorAll("[data-review-view]").forEach((btn)=>btn.addEventListener("click",()=>{
         createReviewView(btn.getAttribute("data-review-view"));

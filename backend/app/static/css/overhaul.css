@@ -172,6 +172,8 @@ html.light-mode {
 .sidebar.sidebar-collapsed .toolbarBody { display: none; }
 .sidebar.sidebar-collapsed + .sidebarResizer { display: none; }
 
+.sidebarOverlayBackdrop { display: none; }
+
 .workspaceContextEyebrow {
   color: var(--nova-text-dim);
   font-size: 0.68rem;
@@ -1391,6 +1393,18 @@ html.light-mode {
 
 @media (max-width: 760px) {
   .toolbarBody { position: absolute; z-index: 40; left: var(--nova-activity-width); top: 0; bottom: 0; box-shadow: var(--nova-shadow); }
+  .sidebarOverlayBackdrop.show {
+    position: fixed;
+    z-index: 30;
+    inset: 0 0 0 var(--nova-activity-width);
+    display: block;
+    width: auto;
+    height: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: rgba(0, 0, 0, 0.18);
+  }
   .libraryWorkspaceToolbar { align-items: flex-start; flex-direction: column; gap: 8px; }
   .libraryWorkspaceActions { width: 100%; }
   .libraryWorkspaceSearch { width: auto; flex: 1 1 auto; }
