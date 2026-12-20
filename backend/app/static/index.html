@@ -2992,24 +2992,16 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
                 <input id="libraryWorkspaceSearch" type="search" placeholder="Search configurations…" autocomplete="off" />
               </label>
-              <button type="button" class="libraryWorkspaceCreate" id="libraryWorkspaceCreateBtn">New configuration</button>
               <button type="button" class="libraryWorkspaceManage" id="libraryWorkspaceManageBtn">Open manager</button>
             </div>
           </div>
-          <div class="libraryWorkspaceBody">
-            <div class="libraryWorkspaceListPane">
-              <div class="libraryWorkspaceMeta"><span id="libraryWorkspaceCount">0 records</span><span id="libraryWorkspaceState">Loading…</span></div>
-              <div class="libraryWorkspaceTableWrap">
-                <table class="libraryWorkspaceTable">
-                  <thead><tr><th>Name</th><th>Details</th><th>Updated / status</th><th><span class="srOnly">Actions</span></th></tr></thead>
-                  <tbody id="libraryWorkspaceRows"></tbody>
-                </table>
-                <div class="libraryWorkspaceEmpty" id="libraryWorkspaceEmpty" hidden></div>
-              </div>
-            </div>
-            <aside class="libraryInspector" id="libraryInspector" aria-label="Library record details" aria-live="polite">
-              <div class="libraryInspectorEmpty">Select a library record to inspect it.</div>
-            </aside>
+          <div class="libraryWorkspaceMeta"><span id="libraryWorkspaceCount">0 records</span><span id="libraryWorkspaceState">Loading…</span></div>
+          <div class="libraryWorkspaceTableWrap">
+            <table class="libraryWorkspaceTable">
+              <thead><tr><th>Name</th><th>Details</th><th>Updated / status</th><th><span class="srOnly">Actions</span></th></tr></thead>
+              <tbody id="libraryWorkspaceRows"></tbody>
+            </table>
+            <div class="libraryWorkspaceEmpty" id="libraryWorkspaceEmpty" hidden></div>
           </div>
         </section>
       </div>
@@ -14327,6 +14319,11 @@
       });
       return out;
     }
+    function configChannelDisplayName(value){
+      const text=String(value||"").trim();
+      const separator=text.indexOf("|");
+      return separator>=0 ? text.slice(separator+1).trim()||text : text;
+    }
     function normalizeConfigRow(row){
       if(!row || typeof row!=="object") return null;
       const payload=row.payload && typeof row.payload==="object" ? row.payload : null;
@@ -15119,7 +15116,7 @@
         const q=(searchEl?.value||"").trim().toLowerCase();
         if(!q) return rows;
         return rows.filter((r)=>{
-          const blob=`${r.name||""} ${(r.channels||[]).join(" ")}`.toLowerCase();
+          const blob=`${r.name||""} ${(r.channels||[]).map(configChannelDisplayName).join(" ")}`.toLowerCase();
           return blob.includes(q);
         });
       };
@@ -15128,8 +15125,10 @@
         const masks=(cfg.masks||[]).length;
         const meta=`${ch} channel${ch===1?"":"s"} · ${masks} mask${masks===1?"":"s"} · ${formatConfigUpdatedAt(cfg.updated_at||cfg.savedAt)}`;
         const icon=normalizeSourceIcon(cfg.icon, "chart");
+        const channelLabels=(cfg.channels||[]).map(configChannelDisplayName).filter(Boolean);
+        const tooltip=[cfg.name||"Configuration", channelLabels.length?`Channels: ${channelLabels.join(", ")}`:"No channels"].join("\n");
         return `
-          <div class="selectRow dbManagerRow" data-id="${escAttr(cfg.id)}" title="${escAttr(cfg.name||"Configuration")}">
+          <div class="selectRow dbManagerRow" data-id="${escAttr(cfg.id)}" title="${escAttr(tooltip)}">
             ${managerListIconHtml(icon, "chart")}
             <div class="itemPrimary">${escapeHtml(cfg.name||"Configuration")}</div>
             <div class="dbRowUpdated">${escapeHtml(meta)}</div>
@@ -18811,7 +18810,6 @@
         name:String(row.name||"Configuration"),
         detail:`${(row.channels||[]).length} channels · ${(row.masks||[]).length} masks`,
         meta:formatConfigUpdatedAt(row.updated_at||row.savedAt),
-        record:row,
       }));
       if(category==="databases") return list.map((row)=>{
         const postgres=String(row.type||"").toLowerCase()==="postgres";
@@ -18821,7 +18819,6 @@
           name:String(row.name||"Database"),
           detail:`${postgres?"PostgreSQL":"DuckDB"} · ${location}`,
           meta:[row.is_default?"Default":"", formatConfigUpdatedAt(row.updated_at)].filter(Boolean).join(" · ")||"—",
-          record:row,
         };
       });
       if(category==="units") return list.map((row)=>({
@@ -18829,14 +18826,12 @@
         name:String(row.name||"Unit category"),
         detail:`Preferred: ${row.preferred||"—"}`,
         meta:`${(row.units||[]).length} translation${(row.units||[]).length===1?"":"s"}`,
-        record:row,
       }));
       if(category==="ranges") return list.map((row)=>({
         id:String(row.id||""),
         name:String(row.name||"Range definition"),
         detail:`${(row.nodes||[]).length} node${(row.nodes||[]).length===1?"":"s"}${row.description?` · ${row.description}`:""}`,
         meta:formatConfigUpdatedAt(row.updated_at),
-        record:row,
       }));
       if(category==="ingestion") return list.map((row)=>{
         const mode=String(row.channels?.mode||"all");
@@ -18846,7 +18841,6 @@
           name:String(row.name||"Ingestion rule"),
           detail:`${mode==="all"?"All channels":`${mapped} mapped channels`}${row.note?` · ${row.note}`:""}`,
           meta:formatConfigUpdatedAt(row.updated_at),
-          record:row,
         };
       });
       return list.map((row)=>({
@@ -18854,7 +18848,6 @@
         name:String(row.name||"Limit"),
         detail:`${row.unit||"Unitless"} · ${(row.thresholds||[]).length} threshold${(row.thresholds||[]).length===1?"":"s"}`,
         meta:(row.thresholds||[]).map((threshold)=>`${threshold.type||"warn"} ${threshold.direction||"upper"}`).join(" · ")||"No thresholds",
-        record:row,
       }));
     }
     async function fetchLibraryWorkspaceCategory(category){
@@ -18901,144 +18894,6 @@
         count.textContent=entry?.error?"!":entry?String(entry.rows.length):"—";
       });
     }
-    function libraryInspectorFactsHtml(facts){
-      return `<div class="libraryInspectorFacts">${facts.map(([label, value])=>`<div class="libraryInspectorFact"><span>${escapeHtml(label)}</span><strong title="${escAttr(String(value??"—"))}">${escapeHtml(String(value??"—"))}</strong></div>`).join("")}</div>`;
-    }
-    function libraryInspectorListHtml(title, values, emptyText){
-      const normalized=(Array.isArray(values)?values:[]).map((value)=>String(value||"").trim()).filter(Boolean);
-      const visible=normalized.slice(0, 18);
-      const remainder=normalized.length-visible.length;
-      return `<section class="libraryInspectorSection"><h3>${escapeHtml(title)}</h3>${visible.length
-        ? `<div class="libraryInspectorList">${visible.map((value)=>`<span class="libraryInspectorTag" title="${escAttr(value)}">${escapeHtml(value)}</span>`).join("")}${remainder?`<span class="libraryInspectorTag">+${remainder} more</span>`:""}</div>`
-        : `<p class="libraryInspectorMuted">${escapeHtml(emptyText)}</p>`}</section>`;
-    }
-    function libraryChannelDisplayName(value){
-      const text=String(value||"").trim();
-      const separator=text.indexOf("|");
-      return separator>=0 ? text.slice(separator+1).trim()||text : text;
-    }
-    function libraryInspectorRecordLabel(category){
-      return ({ configurations:"Configuration", databases:"Database", units:"Unit category", ranges:"Range definition", ingestion:"Ingestion rule", limits:"Limit" })[category]||"Library record";
-    }
-    function renderLibraryInspector(entry){
-      const root=byId("libraryInspector");
-      if(!root) return;
-      const row=entry?.rows?.find((candidate)=>String(candidate.id)===String(activeLibraryRecordId));
-      if(!row){
-        root.innerHTML=`<div class="libraryInspectorEmpty">Select a library record to inspect it.</div>`;
-        return;
-      }
-      const record=row.record||{};
-      const label=libraryInspectorRecordLabel(activeLibraryCategory);
-      let facts=[];
-      let sections="";
-      let actions=`<div class="libraryInspectorActions"><button type="button" class="libraryInspectorAction" data-library-inspector-action="open-manager">Open manager</button></div>`;
-      if(activeLibraryCategory==="configurations"){
-        const channels=Array.isArray(record.channels)?record.channels:[];
-        const calculated=Array.isArray(record.calculatedChannels)?record.calculatedChannels:[];
-        const aliases=Array.isArray(record.channelAliases)?record.channelAliases:[];
-        const masks=Array.isArray(record.masks)?record.masks:[];
-        facts=[["Channels",channels.length],["Calculated",calculated.length],["Aliases",aliases.length],["Masks",masks.length]];
-        actions=`<div class="libraryInspectorActions">
-          <button type="button" class="libraryInspectorAction primary" data-library-inspector-action="load">Load configuration</button>
-          <button type="button" class="libraryInspectorAction" data-library-inspector-action="update">Update from current</button>
-          <button type="button" class="libraryInspectorAction" data-library-inspector-action="edit">Edit name</button>
-          <button type="button" class="libraryInspectorAction danger" data-library-inspector-action="delete">Delete</button>
-        </div>`;
-        sections+=libraryInspectorListHtml("Channels", channels.map(libraryChannelDisplayName), "No channels are stored in this configuration.");
-        sections+=libraryInspectorListHtml("Calculated channels", calculated.map((item)=>item?.name||item?.id), "No calculated channels.");
-        sections+=libraryInspectorListHtml("Aliases", aliases.map((item)=>item?.name||item?.alias||item?.id), "No channel aliases.");
-        sections+=libraryInspectorListHtml("Masks", masks.map((item)=>item?.name||item?.label||item?.id), "No masks.");
-      }else if(activeLibraryCategory==="databases"){
-        const postgres=String(record.type||"").toLowerCase()==="postgres";
-        facts=[["Type",postgres?"PostgreSQL":"DuckDB"],["Default",record.is_default?"Yes":"No"],["Host",postgres?`${record.host||"localhost"}:${record.port||5432}`:"—"],["Updated",formatConfigUpdatedAt(record.updated_at)]];
-        sections+=libraryInspectorListHtml("Location", [postgres?(record.database||record.dbname||""):(record.catalog_path||"")], "No catalog location is configured.");
-        sections+=libraryInspectorListHtml("Tags", record.tags, "No tags.");
-      }else if(activeLibraryCategory==="units"){
-        const units=Array.isArray(record.units)?record.units:[];
-        facts=[["Preferred",record.preferred||"—"],["Translations",units.length]];
-        sections+=libraryInspectorListHtml("Available units", units.map((item)=>typeof item==="string"?item:(item?.symbol||item?.name||item?.unit)), "No translations are configured.");
-      }else if(activeLibraryCategory==="ranges"){
-        const nodes=Array.isArray(record.nodes)?record.nodes:[];
-        facts=[["Nodes",nodes.length],["Updated",formatConfigUpdatedAt(record.updated_at)]];
-        sections+=libraryInspectorListHtml("Rule nodes", nodes.map((item)=>item?.name||item?.channel||item?.type||item?.id), "No rule nodes are configured.");
-        if(record.description) sections+=libraryInspectorListHtml("Description", [record.description], "");
-      }else if(activeLibraryCategory==="ingestion"){
-        const include=Array.isArray(record.channels?.include)?record.channels.include:[];
-        const exclude=Array.isArray(record.channels?.exclude)?record.channels.exclude:[];
-        const calculated=Array.isArray(record.calculated_channels)?record.calculated_channels:[];
-        facts=[["Mode",record.channels?.mode||"all"],["Included",include.length],["Excluded",exclude.length],["Calculated",calculated.length]];
-        sections+=libraryInspectorListHtml("Included channels", include, "All discovered channels are included.");
-        sections+=libraryInspectorListHtml("Excluded channels", exclude, "No channels are excluded.");
-        if(record.note) sections+=libraryInspectorListHtml("Note", [record.note], "");
-      }else{
-        const thresholds=Array.isArray(record.thresholds)?record.thresholds:[];
-        facts=[["Unit",record.unit||"Unitless"],["Thresholds",thresholds.length]];
-        sections+=libraryInspectorListHtml("Thresholds", thresholds.map((item)=>[item?.type,item?.direction,item?.value].filter((value)=>value!==undefined&&value!==null&&value!=="").join(" ")), "No thresholds are configured.");
-      }
-      root.innerHTML=`<header class="libraryInspectorHeader"><div class="libraryInspectorEyebrow">${escapeHtml(label)}</div><h2>${escapeHtml(row.name)}</h2><p>${escapeHtml(row.meta||row.detail||"—")}</p></header>${actions}<section class="libraryInspectorSection"><h3>Overview</h3>${libraryInspectorFactsHtml(facts)}</section>${sections}`;
-      root.querySelectorAll("[data-library-inspector-action]").forEach((button)=>button.addEventListener("click",()=>void runLibraryInspectorAction(button.getAttribute("data-library-inspector-action"))));
-    }
-    function selectLibraryWorkspaceRecord(id){
-      activeLibraryRecordId=String(id||"");
-      renderLibraryWorkspace();
-    }
-    function activeLibraryWorkspaceRow(){
-      return libraryWorkspaceCache.get(activeLibraryCategory)?.rows?.find((row)=>String(row.id)===String(activeLibraryRecordId))||null;
-    }
-    function createConfigurationFromWorkspace(){
-      openConfigForm({ mode:"create", onSaved:(saved)=>{
-        activeLibraryRecordId=String(saved?.id||"");
-        void refreshLibraryWorkspace({ all:false });
-      }});
-    }
-    async function runLibraryInspectorAction(action){
-      const row=activeLibraryWorkspaceRow();
-      if(action==="open-manager"){ openLibraryManager(); return; }
-      if(activeLibraryCategory!=="configurations" || !row) return;
-      const config=row.record||{};
-      if(action==="load"){
-        try{
-          await applyConfigObject(config);
-          setStatus(`Loaded configuration: ${config.name||"Unnamed"}.`);
-          setActiveWorkspace("explore");
-        }catch(error){ setStatus(`Failed to load configuration: ${error?.message||error}`, true); }
-        return;
-      }
-      if(action==="edit"){
-        openConfigForm({ mode:"edit", config, onSaved:(saved)=>{
-          activeLibraryRecordId=String(saved?.id||config.id||"");
-          void refreshLibraryWorkspace({ all:false });
-        }});
-        return;
-      }
-      if(action==="update"){
-        try{
-          const library=await loadConfigLibrary();
-          const index=library.findIndex((candidate)=>String(candidate.id)===String(config.id));
-          if(index<0) throw new Error("Configuration not found.");
-          library[index]={ ...library[index], ...buildConfigPayload(), updated_at:new Date().toISOString() };
-          const saved=await saveConfigLibrary(library);
-          libraryWorkspaceCache.set("configurations", { rows:libraryRecordRows("configurations", saved), error:"" });
-          setStatus(`Updated configuration '${config.name}'.`);
-          renderLibraryWorkspace();
-        }catch(error){ setStatus(`Failed to update configuration: ${error?.message||error}`, true); }
-        return;
-      }
-      if(action==="delete"){
-        if(!window.confirm(`Delete configuration '${config.name||"Unnamed"}'?`)) return;
-        try{
-          const library=await loadConfigLibrary();
-          const next=library.filter((candidate)=>String(candidate.id)!==String(config.id));
-          if(next.length===library.length) throw new Error("Configuration not found.");
-          const saved=await saveConfigLibrary(next);
-          activeLibraryRecordId="";
-          libraryWorkspaceCache.set("configurations", { rows:libraryRecordRows("configurations", saved), error:"" });
-          setStatus(`Deleted configuration '${config.name}'.`);
-          renderLibraryWorkspace();
-        }catch(error){ setStatus(`Failed to delete configuration: ${error?.message||error}`, true); }
-      }
-    }
     function renderLibraryWorkspace(){
       const config=LIBRARY_WORKSPACE_CATEGORIES[activeLibraryCategory];
       const title=byId("libraryWorkspaceTitle");
@@ -19048,14 +18903,10 @@
       const stateEl=byId("libraryWorkspaceState");
       const body=byId("libraryWorkspaceRows");
       const empty=byId("libraryWorkspaceEmpty");
-      const createButton=byId("libraryWorkspaceCreateBtn");
-      const manageButton=byId("libraryWorkspaceManageBtn");
       if(!config || !body || !empty) return;
       if(title) title.textContent=config.title;
       if(description) description.textContent=config.description;
       if(search) search.placeholder=config.search;
-      if(createButton) createButton.hidden=activeLibraryCategory!=="configurations";
-      if(manageButton) manageButton.textContent=activeLibraryCategory==="configurations"?"Advanced manager":"Open manager";
       renderLibraryCategoryState();
       const entry=libraryWorkspaceCache.get(activeLibraryCategory);
       if(!entry){
@@ -19064,7 +18915,6 @@
         empty.textContent="Loading library records…";
         if(count) count.textContent="—";
         if(stateEl){ stateEl.textContent="Loading…"; stateEl.classList.remove("error"); }
-        renderLibraryInspector(null);
         return;
       }
       if(entry.error){
@@ -19073,39 +18923,24 @@
         empty.textContent="This library could not be loaded. Check the backend connection and refresh.";
         if(count) count.textContent="0 records";
         if(stateEl){ stateEl.textContent=entry.error; stateEl.classList.add("error"); }
-        renderLibraryInspector(null);
         return;
       }
       const query=String(search?.value||"").trim().toLowerCase();
       const rows=entry.rows.filter((row)=>!query || `${row.name} ${row.detail} ${row.meta}`.toLowerCase().includes(query));
-      if(!rows.some((row)=>String(row.id)===String(activeLibraryRecordId))){
-        activeLibraryRecordId=String(rows[0]?.id||"");
-      }
       if(count) count.textContent=`${entry.rows.length} record${entry.rows.length===1?"":"s"}`;
       if(stateEl){
         stateEl.textContent=query?`${rows.length} shown`:"Up to date";
         stateEl.classList.remove("error");
       }
-      body.innerHTML=rows.map((row)=>`<tr class="${String(row.id)===String(activeLibraryRecordId)?"selected":""}" data-library-record="${escAttr(row.id)}" tabindex="0" aria-selected="${String(row.id)===String(activeLibraryRecordId)?"true":"false"}">
+      body.innerHTML=rows.map((row)=>`<tr data-library-record="${escAttr(row.id)}">
         <td class="libraryRecordName" title="${escAttr(row.name)}">${escapeHtml(row.name)}</td>
         <td class="libraryRecordDetail" title="${escAttr(row.detail)}">${escapeHtml(row.detail||"—")}</td>
         <td class="libraryRecordMeta" title="${escAttr(row.meta)}">${escapeHtml(row.meta||"—")}</td>
-        <td><button type="button" class="libraryRecordAction" data-library-select="${escAttr(row.id)}" aria-label="Inspect ${escAttr(row.name)}">Inspect</button></td>
+        <td><button type="button" class="libraryRecordAction" data-library-manage="${escAttr(activeLibraryCategory)}" aria-label="Manage ${escAttr(row.name)}">Manage</button></td>
       </tr>`).join("");
       empty.hidden=Boolean(rows.length);
       empty.textContent=query?`No ${config.title.toLowerCase()} match “${search?.value||""}”.`:`No ${config.title.toLowerCase()} have been created yet.`;
-      body.querySelectorAll("[data-library-record]").forEach((row)=>{
-        const select=()=>selectLibraryWorkspaceRecord(row.getAttribute("data-library-record"));
-        row.addEventListener("click", select);
-        row.addEventListener("keydown",(event)=>{
-          if(event.key==="Enter" || event.key===" "){ event.preventDefault(); select(); }
-        });
-      });
-      body.querySelectorAll("[data-library-select]").forEach((button)=>button.addEventListener("click",(event)=>{
-        event.stopPropagation();
-        selectLibraryWorkspaceRecord(button.getAttribute("data-library-select"));
-      }));
-      renderLibraryInspector(entry);
+      body.querySelectorAll("[data-library-manage]").forEach((button)=>button.addEventListener("click",()=>openLibraryManager(button.getAttribute("data-library-manage"))));
     }
     async function refreshLibraryWorkspace({ all=true }={}){
       const token=++libraryWorkspaceLoadToken;
@@ -19129,7 +18964,6 @@
     function setLibraryWorkspaceCategory(category){
       if(!LIBRARY_WORKSPACE_CATEGORIES[category]) return;
       activeLibraryCategory=category;
-      activeLibraryRecordId="";
       localStorage.setItem("nova.libraryCategory.v1", category);
       const search=byId("libraryWorkspaceSearch");
       if(search) search.value="";
@@ -31783,7 +31617,6 @@
     if(!LIBRARY_WORKSPACE_CATEGORIES[activeLibraryCategory]) activeLibraryCategory="configurations";
     const libraryWorkspaceCache=new Map();
     let libraryWorkspaceLoadToken=0;
-    let activeLibraryRecordId="";
     let currentWorkspace="explore";
 
     function workspaceForTool(tool){
@@ -32086,7 +31919,6 @@
       document.querySelectorAll("[data-library-category]").forEach((button)=>button.addEventListener("click",()=>setLibraryWorkspaceCategory(button.getAttribute("data-library-category"))));
       byId("libraryRefreshBtn")?.addEventListener("click",()=>void refreshLibraryWorkspace({ all:true }));
       byId("libraryWorkspaceSearch")?.addEventListener("input", renderLibraryWorkspace);
-      byId("libraryWorkspaceCreateBtn")?.addEventListener("click", createConfigurationFromWorkspace);
       byId("libraryWorkspaceManageBtn")?.addEventListener("click",()=>openLibraryManager());
       updateOverhaulShell();
     }

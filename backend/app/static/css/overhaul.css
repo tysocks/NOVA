@@ -1104,7 +1104,6 @@ html.light-mode {
   font-size: 0.74rem;
 }
 
-.libraryWorkspaceCreate,
 .libraryWorkspaceManage,
 .libraryRecordAction {
   width: auto;
@@ -1113,33 +1112,11 @@ html.light-mode {
   background: transparent;
   color: var(--nova-text);
 }
-.libraryWorkspaceCreate,
 .libraryWorkspaceManage { height: 30px; padding: 0 10px; font-size: 0.72rem; }
-.libraryWorkspaceCreate {
-  border-color: color-mix(in srgb, var(--nova-accent-strong) 58%, var(--nova-divider));
-  background: color-mix(in srgb, var(--nova-accent-strong) 16%, transparent);
-}
-.libraryWorkspaceCreate:hover { background: color-mix(in srgb, var(--nova-accent-strong) 24%, transparent); }
 .libraryWorkspaceManage:hover,
 .libraryRecordAction:hover { background: var(--nova-hover); }
-.libraryWorkspaceCreate:focus-visible,
 .libraryWorkspaceManage:focus-visible,
 .libraryRecordAction:focus-visible { outline: none; box-shadow: var(--nova-focus-ring); }
-
-.libraryWorkspaceBody {
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex: 1 1 auto;
-}
-
-.libraryWorkspaceListPane {
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-}
 
 .libraryWorkspaceMeta {
   min-height: 30px;
@@ -1192,9 +1169,6 @@ html.light-mode {
 .libraryWorkspaceTable th:nth-child(3) { width: 23%; }
 .libraryWorkspaceTable th:last-child { width: 72px; }
 .libraryWorkspaceTable tbody tr:hover { background: var(--nova-hover); }
-.libraryWorkspaceTable tbody tr { cursor: pointer; }
-.libraryWorkspaceTable tbody tr.selected { background: var(--nova-active); }
-.libraryWorkspaceTable tbody tr:focus-visible { outline: none; box-shadow: inset var(--nova-focus-ring); }
 .libraryRecordName { color: var(--nova-text); font-weight: 500; }
 .libraryRecordDetail,
 .libraryRecordMeta { color: var(--nova-text-dim); }
@@ -1206,103 +1180,6 @@ html.light-mode {
   font-size: 0.76rem;
   text-align: center;
 }
-
-.libraryInspector {
-  width: clamp(270px, 27vw, 350px);
-  min-width: 250px;
-  min-height: 0;
-  overflow: auto;
-  border-left: 1px solid var(--nova-divider);
-  background: color-mix(in srgb, var(--nova-surface) 62%, var(--nova-view-bg));
-}
-
-.libraryInspectorEmpty {
-  padding: 30px 18px;
-  color: var(--nova-text-dim);
-  font-size: 0.74rem;
-  text-align: center;
-}
-
-.libraryInspectorHeader { padding: 16px 16px 13px; border-bottom: 1px solid var(--nova-divider); }
-.libraryInspectorEyebrow {
-  margin: 0 0 5px;
-  color: var(--nova-text-dim);
-  font-size: 0.62rem;
-  font-weight: 650;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.libraryInspectorHeader h2 {
-  margin: 0;
-  color: var(--nova-text);
-  font-size: 0.92rem;
-  font-weight: 600;
-  line-height: 1.3;
-}
-.libraryInspectorHeader p {
-  margin: 5px 0 0;
-  color: var(--nova-text-dim);
-  font-size: 0.68rem;
-  line-height: 1.4;
-}
-
-.libraryInspectorActions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 7px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--nova-divider);
-}
-.libraryInspectorAction {
-  min-height: 29px;
-  padding: 0 9px;
-  border: 1px solid var(--nova-divider);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--nova-text);
-  font-size: 0.68rem;
-}
-.libraryInspectorAction:hover { background: var(--nova-hover); }
-.libraryInspectorAction.primary {
-  border-color: color-mix(in srgb, var(--nova-accent-strong) 58%, var(--nova-divider));
-  background: color-mix(in srgb, var(--nova-accent-strong) 16%, transparent);
-}
-.libraryInspectorAction.danger { color: var(--nova-danger); }
-.libraryInspectorAction:focus-visible { outline: none; box-shadow: var(--nova-focus-ring); }
-
-.libraryInspectorSection { padding: 13px 16px; border-bottom: 1px solid var(--nova-divider); }
-.libraryInspectorSection h3 {
-  margin: 0 0 9px;
-  color: var(--nova-text-dim);
-  font-size: 0.64rem;
-  font-weight: 650;
-  letter-spacing: 0.055em;
-  text-transform: uppercase;
-}
-.libraryInspectorFacts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
-.libraryInspectorFact span { display: block; color: var(--nova-text-dim); font-size: 0.62rem; }
-.libraryInspectorFact strong {
-  display: block;
-  margin-top: 2px;
-  color: var(--nova-text);
-  font-size: 0.74rem;
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-.libraryInspectorList { display: flex; flex-wrap: wrap; gap: 5px; }
-.libraryInspectorTag {
-  max-width: 100%;
-  padding: 3px 6px;
-  overflow: hidden;
-  border: 1px solid var(--nova-divider);
-  border-radius: 4px;
-  color: var(--nova-text-dim);
-  background: var(--nova-view-bg);
-  font-size: 0.64rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.libraryInspectorMuted { margin: 0; color: var(--nova-text-dim); font-size: 0.68rem; line-height: 1.45; }
 
 .srOnly {
   position: absolute;
@@ -1443,7 +1320,6 @@ html.light-mode {
     border-left: 0;
     box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.2);
   }
-  .libraryInspector { width: 250px; min-width: 220px; }
 }
 
 @media (max-width: 760px) {
@@ -1451,9 +1327,6 @@ html.light-mode {
   .libraryWorkspaceToolbar { align-items: flex-start; flex-direction: column; gap: 8px; }
   .libraryWorkspaceActions { width: 100%; }
   .libraryWorkspaceSearch { width: auto; flex: 1 1 auto; }
-  .libraryWorkspaceBody { display: block; overflow: auto; }
-  .libraryWorkspaceListPane { min-height: 280px; }
-  .libraryInspector { width: 100%; min-width: 0; border-top: 1px solid var(--nova-divider); border-left: 0; }
   .libraryWorkspaceTable th:nth-child(3),
   .libraryWorkspaceTable td:nth-child(3) { display: none; }
 }
