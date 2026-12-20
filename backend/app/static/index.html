@@ -2920,15 +2920,32 @@
           <div id="analysisLayersList" class="analysisLayersList"></div>
         </section>
         <section class="toolbarSection" data-section="review" id="section_review">
-          <div class="toolbarSectionHeader"><h3>Review</h3></div>
-          <div class="workspaceLanding">
-            <p class="workspaceLandingIntro">Turn the active analysis into measurements, summaries, and shareable output.</p>
-            <div class="libraryLaunchList">
-              <button type="button" class="libraryLaunchButton" data-review-view="cursor"><span>Cursor measurements</span><span>View</span></button>
-              <button type="button" class="libraryLaunchButton" data-review-view="summary"><span>Summary &amp; limits</span><span>View</span></button>
-              <button type="button" class="libraryLaunchButton" data-review-view="legend"><span>Standalone legend</span><span>View</span></button>
-              <button type="button" class="libraryLaunchButton" data-command-target="file_export"><span>Export analysis</span><span>↗</span></button>
+          <div class="toolbarSectionHeader">
+            <h3>Review</h3>
+            <div class="headerBtns">
+              <button type="button" class="addBtn" id="reviewExportBtn" title="Export analysis" aria-label="Export analysis">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M7.25 2h1.5v7.2l2.1-2.1 1.05 1.05L8 12.05 4.1 8.15l1.05-1.05 2.1 2.1V2zM3 13.25h10v1.5H3v-1.5z"/></svg>
+              </button>
             </div>
+          </div>
+          <div class="reviewWorkspace">
+            <div class="reviewSummary" id="reviewSummary">No review views yet</div>
+            <div class="reviewCreateGrid" aria-label="Create review view">
+              <button type="button" class="reviewCreateButton" data-review-view="cursor">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M5 4v16M12 4v16M19 4v16"/><path d="M3 9h4M10 14h4M17 7h4"/></svg>
+                <span>Cursor</span>
+              </button>
+              <button type="button" class="reviewCreateButton" data-review-view="summary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h5M8 16h7"/></svg>
+                <span>Summary</span>
+              </button>
+              <button type="button" class="reviewCreateButton" data-review-view="legend">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M5 7h4M12 7h7M5 12h4M12 12h7M5 17h4M12 17h7"/></svg>
+                <span>Legend</span>
+              </button>
+            </div>
+            <div class="reviewSectionLabel">Review views</div>
+            <div class="reviewViewsList" id="reviewViewsList"></div>
           </div>
         </section>
         <section class="toolbarSection" data-section="libraries" id="section_libraries">
@@ -18376,15 +18393,21 @@
       p.name=next;
       savePlots();
       document.querySelectorAll(`.plotTab[data-plot-id="${p.id}"]`).forEach((btn)=>{ btn.textContent=next; });
+      renderReviewWorkspace();
       try{ updatePlotChrome(); }catch{}
       setStatus(`Renamed to: ${next}`);
     }
-    function switchPage(id){
+    function switchPage(id, { focusPlotId=null }={}){
       if(!id || id===activePageId) return;
       const page=pages.find((p)=>p.id===id);
       if(!page) return;
       persistActivePlotLocalState();
       persistActivePageToPages();
+      if(focusPlotId && (page.plots||[]).some((plot)=>plot.id===focusPlotId)){
+        page.activePlotId=focusPlotId;
+        const leaf=layoutLeaves(page.plotLayout).find((candidate)=>(candidate.tabs||[]).includes(focusPlotId));
+        if(leaf) leaf.activeTabId=focusPlotId;
+      }
       hydrateGlobalsFromPage(page, { preserveSharedSelections:true });
       rebuildChannelsDataLocal();
       renderWorkspacePageTabs();
@@ -18600,6 +18623,7 @@
       renderWorkspacePageTabs();
       if(!pages.length){
         root.innerHTML=`<div class="empty">No pages yet.</div>`;
+        renderReviewWorkspace();
         return;
       }
       pages.forEach((page)=>{
@@ -18665,6 +18689,85 @@
         });
         root.appendChild(row);
       });
+      renderReviewWorkspace();
+    }
+    function isReviewViewType(viewType){
+      return ["cursor","summary","legend"].includes(normalizeViewType(viewType));
+    }
+    function reviewViewIconHtml(viewType){
+      const type=normalizeViewType(viewType);
+      if(type==="cursor") return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M5 4v16M12 4v16M19 4v16"/><path d="M3 9h4M10 14h4M17 7h4"/></svg>`;
+      if(type==="summary") return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h5M8 16h7"/></svg>`;
+      return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M5 7h4M12 7h7M5 12h4M12 12h7M5 17h4M12 17h7"/></svg>`;
+    }
+    function reviewViewsAcrossPages(){
+      const rows=[];
+      pages.forEach((page)=>{
+        const pagePlots=page.id===activePageId ? plots : (page.plots||[]);
+        pagePlots.forEach((plot)=>{
+          if(isReviewViewType(plot.viewType)) rows.push({ page, plot });
+        });
+      });
+      return rows;
+    }
+    function focusReviewView(pageId, plotId){
+      setActiveWorkspace("review", { keepTool:true });
+      if(pageId===activePageId){
+        if(plotId!==activePlotId) switchPlot(plotId);
+        else renderReviewWorkspace();
+        return;
+      }
+      switchPage(pageId, { focusPlotId:plotId });
+    }
+    function createReviewView(viewType){
+      const type=normalizeViewType(viewType);
+      if(!isReviewViewType(type)) return;
+      const source=getActivePlot();
+      if(source) duplicatePlot(source.id);
+      else addPlot();
+      const created=getActivePlot();
+      if(!created) return;
+      const base=viewTypeLabel(type);
+      let name=base;
+      let suffix=2;
+      while(plots.some((plot)=>plot.id!==created.id && plot.name===name)) name=`${base} ${suffix++}`;
+      created.name=name;
+      setPlotViewType(created.id, type);
+      setActiveWorkspace("review", { keepTool:true });
+      renderReviewWorkspace();
+      setStatus(`Created review view: ${name}`);
+    }
+    function renderReviewWorkspace(){
+      const root=byId("reviewViewsList");
+      const summary=byId("reviewSummary");
+      if(!root || !summary) return;
+      const rows=reviewViewsAcrossPages();
+      const pageCount=new Set(rows.map((row)=>row.page.id)).size;
+      summary.textContent=rows.length
+        ? `${rows.length} review view${rows.length===1?"":"s"} across ${pageCount} page${pageCount===1?"":"s"}`
+        : "No review views yet";
+      root.innerHTML="";
+      if(!rows.length){
+        root.innerHTML=`<div class="reviewViewsEmpty">Create a cursor, summary, or legend view from the active analysis.</div>`;
+        return;
+      }
+      rows.forEach(({ page, plot })=>{
+        const type=normalizeViewType(plot.viewType);
+        const channelCount=Array.isArray(plot.selections?.addedChannelIds) ? plot.selections.addedChannelIds.length : 0;
+        const active=page.id===activePageId && plot.id===activePlotId;
+        const button=document.createElement("button");
+        button.type="button";
+        button.className=`reviewViewRow${active?" active":""}`;
+        button.title=`${plot.name} — ${page.name}`;
+        button.dataset.pageId=page.id;
+        button.dataset.plotId=plot.id;
+        if(active) button.setAttribute("aria-current","true");
+        button.innerHTML=`<span class="reviewViewIcon">${reviewViewIconHtml(type)}</span>
+          <span class="reviewViewText"><span class="reviewViewName">${escapeHtml(plot.name||viewTypeLabel(type))}</span><span class="reviewViewMeta">${escapeHtml(page.name||"Page")} · ${channelCount} channel${channelCount===1?"":"s"}</span></span>
+          <span class="reviewViewType">${escapeHtml(viewTypeLabel(type))}</span>`;
+        button.addEventListener("click",()=>focusReviewView(page.id, plot.id));
+        root.appendChild(button);
+      });
     }
     function setPlotViewType(id, viewType){
       const p=plots.find((x)=>x.id===id); if(!p) return;
@@ -18691,6 +18794,7 @@
         try{ destroyChartHost(getPlotDiv(id)); }catch{}
       }
       savePlots();
+      renderReviewWorkspace();
       void rebuildPlotMosaicAndCharts();
       setStatus(`${p.name}: ${viewTypeLabel(p.viewType)}`);
     }
@@ -18778,6 +18882,7 @@
         syncGlobalPlotTimeMode(next);
       }
       savePlots();
+      renderReviewWorkspace();
       if(closingActive){
         refreshCatalogsForSelections().then(()=>{
           void rebuildPlotMosaicAndCharts();
@@ -31329,6 +31434,7 @@
         applyToolbarUI();
       }
       updateOverhaulShell();
+      if(next==="review") renderReviewWorkspace();
     }
 
     function applyToolbarUI(){
@@ -31381,6 +31487,7 @@
       applyToolbarUI();
       updateOverhaulShell();
       if(next==="channels") void ensureChannelBrowserData();
+      if(next==="review") renderReviewWorkspace();
       // Paint the section change before persisting. A synchronous save on the
       // click blocked the next press and made the rail feel like it ignored it.
       if(setActiveToolbar._saveT) clearTimeout(setActiveToolbar._saveT);
@@ -31493,6 +31600,9 @@
       { label:"Add source", group:"Create", action:()=>byId("addSourceBtn")?.click() },
       { label:"Add channel", group:"Create", action:()=>byId("addChannelBtn")?.click() },
       { label:"Add page", group:"Create", action:()=>addPage() },
+      { label:"Add cursor review view", group:"Create", action:()=>createReviewView("cursor") },
+      { label:"Add summary review view", group:"Create", action:()=>createReviewView("summary") },
+      { label:"Add legend review view", group:"Create", action:()=>createReviewView("legend") },
       { label:"Toggle layout mode", group:"View", action:()=>{ setActiveWorkspace("analyze", { keepTool:true }); setLayoutEditing(!layoutEditing); } },
       { label:"Preferences", group:"Application", shortcut:"Ctrl+,", action:()=>byId("file_preferences")?.click() },
       { label:"Export", group:"Application", shortcut:"Ctrl+Shift+E", action:()=>byId("file_export")?.click() },
@@ -31581,11 +31691,9 @@
       }, true);
       document.querySelectorAll("[data-command-target]").forEach((btn)=>btn.addEventListener("click",()=>byId(btn.getAttribute("data-command-target"))?.click()));
       document.querySelectorAll("[data-review-view]").forEach((btn)=>btn.addEventListener("click",()=>{
-        const type=btn.getAttribute("data-review-view");
-        addPlot();
-        setPlotViewType(activePlotId, type);
-        setActiveWorkspace("review", { keepTool:true });
+        createReviewView(btn.getAttribute("data-review-view"));
       }));
+      byId("reviewExportBtn")?.addEventListener("click",()=>byId("file_export")?.click());
       updateOverhaulShell();
     }
 

@@ -33,6 +33,10 @@ def test_overhaul_explore_and_analysis_surfaces_are_mounted() -> None:
     assert 'data-toolbar="layers"' in response.text
     assert 'id="workspacePageTabs"' in response.text
     assert 'id="layoutModeBtn"' in response.text
+    assert 'id="reviewViewsList"' in response.text
+    assert 'id="reviewExportBtn"' in response.text
+    assert "function createReviewView(viewType)" in response.text
+    assert 'createReviewView(btn.getAttribute("data-review-view"))' in response.text
     assert "bindPlotTabPointerDrag(b, p, leaf)" in response.text
     assert "tab.draggable=false" in response.text
     assert 'class="workspaceHeader"' not in response.text
@@ -52,5 +56,7 @@ def test_overhaul_css_includes_channel_and_layer_components() -> None:
     assert ".layerInspector" in response.text
     assert ".railBtn.dirty::after" in response.text
     assert ".plotEmptyState" in response.text
+    assert ".reviewCreateGrid" in response.text
+    assert ".reviewViewRow.active" in response.text
     assert ".workspacePageTab" in response.text
     assert ".app.layout-editing .plotPane" in response.text

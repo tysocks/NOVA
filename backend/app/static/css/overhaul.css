@@ -863,6 +863,132 @@ html.light-mode {
 .statusBarSpacer { flex: 1 1 auto; }
 .statusBarMetric { white-space: nowrap; }
 
+.reviewWorkspace {
+  min-height: 0;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  padding: 3px 7px 10px;
+  overflow: hidden;
+}
+
+.reviewSummary {
+  padding: 3px 4px 9px;
+  color: var(--nova-text-dim);
+  font-size: 0.7rem;
+  line-height: 1.4;
+}
+
+.reviewCreateGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--nova-divider);
+}
+
+.reviewCreateButton {
+  min-width: 0;
+  min-height: 52px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 4px;
+  padding: 5px 3px;
+  border: 1px solid var(--nova-divider);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--nova-text-dim);
+  font-size: 0.68rem;
+}
+
+.reviewCreateButton:hover {
+  border-color: color-mix(in srgb, var(--nova-accent-strong) 34%, var(--nova-divider));
+  color: var(--nova-text);
+  background: var(--nova-hover);
+}
+
+.reviewCreateButton:focus-visible,
+.reviewViewRow:focus-visible {
+  outline: none;
+  box-shadow: var(--nova-focus-ring);
+}
+
+.reviewCreateButton svg {
+  width: 17px;
+  height: 17px;
+}
+
+.reviewSectionLabel {
+  padding: 11px 4px 5px;
+  color: var(--nova-text-dim);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+.reviewViewsList {
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  overflow-y: auto;
+}
+
+.reviewViewRow {
+  width: 100%;
+  min-height: 38px;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--nova-text);
+  text-align: left;
+}
+
+.reviewViewRow:hover { background: var(--nova-hover); }
+.reviewViewRow.active { background: var(--nova-active); }
+
+.reviewViewIcon {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  color: var(--nova-accent-strong);
+  background: var(--nova-accent-soft);
+}
+
+.reviewViewIcon svg { width: 14px; height: 14px; }
+.reviewViewText { min-width: 0; }
+.reviewViewName,
+.reviewViewMeta {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reviewViewName { font-size: 0.75rem; font-weight: 500; }
+.reviewViewMeta { margin-top: 1px; color: var(--nova-text-dim); font-size: 0.65rem; }
+.reviewViewType {
+  color: var(--nova-text-dim);
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.reviewViewsEmpty {
+  padding: 14px 6px;
+  color: var(--nova-text-dim);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
 .workspaceLanding {
   padding: 12px 10px 18px;
   overflow-y: auto;
