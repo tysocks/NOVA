@@ -2804,8 +2804,13 @@
       </nav>
       <div class="toolbarBody" id="toolbarBody">
         <div class="workspaceContext">
-          <div class="workspaceContextEyebrow">Workspace</div>
-          <div class="workspaceContextTitle" id="workspaceContextTitle">Explore</div>
+          <div class="workspaceContextCopy">
+            <div class="workspaceContextEyebrow">Workspace</div>
+            <div class="workspaceContextTitle" id="workspaceContextTitle">Explore</div>
+          </div>
+          <button type="button" class="sidebarCollapseButton" id="sidebarCollapseBtn" aria-label="Collapse context sidebar" aria-expanded="true" aria-controls="toolbarBody" aria-keyshortcuts="Control+B" title="Collapse sidebar (Ctrl+B)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+          </button>
         </div>
         <nav class="contextToolNav active" data-workspace-nav="explore" aria-label="Explore tools">
           <button type="button" class="contextToolButton active" data-toolbar="sources"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg><span>Sources</span></button>
@@ -31648,13 +31653,37 @@
     const libraryWorkspaceCache=new Map();
     let libraryWorkspaceLoadToken=0;
     let currentWorkspace="explore";
+    let sidebarCollapsed=localStorage.getItem("nova.sidebarCollapsed.v1")==="1";
 
     function workspaceForTool(tool){
       return Object.keys(WORKSPACE_CONFIG).find((key)=>WORKSPACE_CONFIG[key].tools.includes(tool))||"explore";
     }
 
-    function setActiveWorkspace(id, { keepTool=false }={}){
+    function setSidebarCollapsed(collapsed, { persist=true, announce=true, apply=true }={}){
+      const toolbarBody=byId("toolbarBody");
+      const focusWasInToolbar=Boolean(toolbarBody?.contains(document.activeElement));
+      sidebarCollapsed=Boolean(collapsed);
+      if(persist) localStorage.setItem("nova.sidebarCollapsed.v1", sidebarCollapsed?"1":"0");
+      const button=byId("sidebarCollapseBtn");
+      if(button){
+        button.setAttribute("aria-expanded", sidebarCollapsed?"false":"true");
+        button.setAttribute("aria-label", sidebarCollapsed?"Expand context sidebar":"Collapse context sidebar");
+        button.title=sidebarCollapsed?"Expand sidebar (Ctrl+B)":"Collapse sidebar (Ctrl+B)";
+      }
+      if(apply) applyToolbarUI();
+      if(sidebarCollapsed && focusWasInToolbar) requestAnimationFrame(()=>{
+        document.querySelector(`.workspaceBtn[data-workspace="${currentWorkspace}"]`)?.focus();
+      });
+      if(announce){
+        const status=byId("statusBarText");
+        if(status) status.textContent=sidebarCollapsed?"Context sidebar collapsed.":"Context sidebar expanded.";
+      }
+    }
+
+    function setActiveWorkspace(id, { keepTool=false, revealSidebar=true }={}){
       const next=WORKSPACE_CONFIG[id]?id:"explore";
+      const revealingSidebar=revealSidebar && sidebarCollapsed;
+      if(revealingSidebar) setSidebarCollapsed(false, { announce:true, apply:false });
       if(next!=="analyze" && layoutEditing) setLayoutEditing(false, { silent:true });
       if(next!=="analyze"){
         const clearRangeHighlight=activeLayerSelection?.kind==="range";
@@ -31681,6 +31710,7 @@
       }else{
         applyToolbarUI();
       }
+      if(revealingSidebar) applyToolbarUI();
       updateOverhaulShell();
       if(next==="review") renderReviewWorkspace();
       if(next==="libraries") void refreshLibraryWorkspace({ all:true });
@@ -31689,13 +31719,18 @@
     function applyToolbarUI(){
       const sidebar=byId("sidebar");
       const app=byId("novaApp");
-      const open=Boolean(activeToolbar);
-      const inspectorOpen=activeToolbar==="options" || Boolean(activeLayerSelection);
-      if(sidebar) sidebar.classList.toggle("toolbar-open", open);
+      const open=Boolean(activeToolbar) && !sidebarCollapsed;
+      const inspectorOpen=open && (activeToolbar==="options" || Boolean(activeLayerSelection));
+      if(sidebar){
+        sidebar.classList.toggle("toolbar-open", open);
+        sidebar.classList.toggle("sidebar-collapsed", sidebarCollapsed);
+      }
       if(app) app.classList.toggle("inspector-open", inspectorOpen);
+      const collapseButton=byId("sidebarCollapseBtn");
+      if(collapseButton) collapseButton.setAttribute("aria-expanded", sidebarCollapsed?"false":"true");
       document.querySelectorAll("[data-toolbar]").forEach((btn)=>{
         const id=btn.getAttribute("data-toolbar");
-        const active=open && id===activeToolbar;
+        const active=id===activeToolbar;
         btn.classList.toggle("active", active);
         btn.setAttribute("aria-pressed", active?"true":"false");
       });
@@ -31710,7 +31745,10 @@
     }
     function setActiveToolbar(id, { syncWorkspace=true }={}){
       const next=(id && TOOLBAR_IDS.includes(id)) ? id : null;
-      if(activeToolbar===next) return;
+      if(activeToolbar===next){
+        if(next && sidebarCollapsed) setSidebarCollapsed(false);
+        return;
+      }
       if(next!=="layers"){
         const clearRangeHighlight=activeLayerSelection?.kind==="range";
         activeLayerSelection=null;
@@ -31795,7 +31833,7 @@
       });
       currentWorkspace=localStorage.getItem("nova.workspace.v1")||workspaceForTool(activeToolbar);
       if(!WORKSPACE_CONFIG[currentWorkspace]) currentWorkspace="explore";
-      setActiveWorkspace(currentWorkspace, { keepTool:true });
+      setActiveWorkspace(currentWorkspace, { keepTool:true, revealSidebar:false });
       if(activeToolbar && !TOOLBAR_IDS.includes(activeToolbar)) activeToolbar="sources";
       applyToolbarUI();
     }
@@ -31856,6 +31894,7 @@
       { label:"Add cursor review view", group:"Create", action:()=>createReviewView("cursor") },
       { label:"Add summary review view", group:"Create", action:()=>createReviewView("summary") },
       { label:"Add legend review view", group:"Create", action:()=>createReviewView("legend") },
+      { label:"Toggle context sidebar", group:"View", shortcut:"Ctrl+B", action:()=>setSidebarCollapsed(!sidebarCollapsed) },
       { label:"Toggle layout mode", group:"View", action:()=>{ setActiveWorkspace("analyze", { keepTool:true }); setLayoutEditing(!layoutEditing); } },
       { label:"Preferences", group:"Application", shortcut:"Ctrl+,", action:()=>byId("file_preferences")?.click() },
       { label:"Export", group:"Application", shortcut:"Ctrl+Shift+E", action:()=>byId("file_export")?.click() },
@@ -31922,6 +31961,7 @@
 
     function bindOverhaulShell(){
       byId("commandPaletteBtn")?.addEventListener("click", openCommandPalette);
+      byId("sidebarCollapseBtn")?.addEventListener("click",()=>setSidebarCollapsed(true));
       byId("workspaceAddPageBtn")?.addEventListener("click", addPage);
       byId("layoutModeBtn")?.addEventListener("click",()=>setLayoutEditing(!layoutEditing));
       byId("closeInspectorBtn")?.addEventListener("click",()=>{
@@ -31957,10 +31997,17 @@
       });
       window.addEventListener("keydown",(e)=>{
         const modifier=e.ctrlKey||e.metaKey;
-        const workspaceShortcut=modifier && !e.shiftKey && !e.altKey && !shortcutTargetIsEditable(e.target)
+        const editable=shortcutTargetIsEditable(e.target);
+        const sidebarShortcut=modifier && !e.shiftKey && !e.altKey && !editable && String(e.key).toLowerCase()==="b";
+        const workspaceShortcut=modifier && !e.shiftKey && !e.altKey && !editable
           ? ({ "1":"explore", "2":"analyze", "3":"review", "4":"libraries" })[String(e.key)]
           : null;
-        if(workspaceShortcut){
+        if(sidebarShortcut){
+          e.preventDefault();
+          if(byId("commandPaletteBackdrop")?.classList.contains("show")) closeCommandPalette({ restoreFocus:false });
+          setSidebarCollapsed(!sidebarCollapsed);
+          if(!sidebarCollapsed) byId("sidebarCollapseBtn")?.focus();
+        }else if(workspaceShortcut){
           e.preventDefault();
           if(byId("commandPaletteBackdrop")?.classList.contains("show")) closeCommandPalette({ restoreFocus:false });
           setActiveWorkspace(workspaceShortcut);

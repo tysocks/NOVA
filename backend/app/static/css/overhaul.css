@@ -143,9 +143,34 @@ html.light-mode {
 
 .workspaceContext {
   flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   padding: 12px 10px 8px;
   border-bottom: 1px solid var(--nova-divider);
 }
+
+.workspaceContextCopy { min-width: 0; flex: 1 1 auto; }
+
+.sidebarCollapseButton {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--nova-text-dim);
+}
+
+.sidebarCollapseButton:hover { color: var(--nova-text); background: var(--nova-hover); }
+.sidebarCollapseButton:focus-visible { outline: none; box-shadow: var(--nova-focus-ring); }
+.sidebarCollapseButton svg { width: 15px; height: 15px; }
+
+.sidebar.sidebar-collapsed .toolbarBody { display: none; }
+.sidebar.sidebar-collapsed + .sidebarResizer { display: none; }
 
 .workspaceContextEyebrow {
   color: var(--nova-text-dim);
