@@ -13,6 +13,8 @@
   --nova-activity-width: 48px;
   --nova-context-width: 264px;
   --nova-status-height: 24px;
+  --nova-control-height: max(30px, 2rem);
+  --nova-table-row-height: max(36px, 2.25rem);
   --nova-focus-ring: 0 0 0 2px var(--nova-view-bg), 0 0 0 4px var(--nova-accent-strong);
   --nova-overlay-scrim: rgba(0, 0, 0, 0.34);
   --nova-overlay-scrim-soft: rgba(0, 0, 0, 0.18);
@@ -1134,12 +1136,13 @@ html.light-mode {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 20px;
   padding: 10px 14px;
   border-bottom: 1px solid var(--nova-divider);
 }
 
-.libraryWorkspaceHeading { min-width: 0; }
+.libraryWorkspaceHeading { min-width: min(280px, 100%); flex: 1 1 320px; }
 .libraryWorkspaceHeading h1 {
   margin: 0;
   color: var(--nova-text);
@@ -1154,6 +1157,8 @@ html.light-mode {
 }
 
 .libraryWorkspaceActions {
+  min-width: 0;
+  flex: 0 1 auto;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -1161,7 +1166,7 @@ html.light-mode {
 
 .libraryWorkspaceSearch {
   width: min(260px, 30vw);
-  height: 30px;
+  height: var(--nova-control-height);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1193,7 +1198,15 @@ html.light-mode {
   background: transparent;
   color: var(--nova-text);
 }
-.libraryWorkspaceManage { height: 30px; padding: 0 10px; font-size: 0.72rem; }
+.libraryWorkspaceManage {
+  min-height: var(--nova-control-height);
+  height: auto;
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  font-size: 0.72rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
 .libraryWorkspaceManage:hover,
 .libraryRecordAction:hover { background: var(--nova-hover); }
 .libraryWorkspaceManage:focus-visible,
@@ -1227,7 +1240,7 @@ html.light-mode {
 }
 .libraryWorkspaceTable th,
 .libraryWorkspaceTable td {
-  height: 36px;
+  height: var(--nova-table-row-height);
   padding: 0 12px;
   border-bottom: 1px solid var(--nova-divider);
   overflow: hidden;
@@ -1239,7 +1252,7 @@ html.light-mode {
   position: sticky;
   top: 0;
   z-index: 2;
-  height: 32px;
+  height: var(--nova-control-height);
   color: var(--nova-text-dim);
   background: var(--nova-view-bg);
   font-size: 0.66rem;
@@ -1248,12 +1261,19 @@ html.light-mode {
 .libraryWorkspaceTable th:first-child { width: 25%; }
 .libraryWorkspaceTable th:nth-child(2) { width: 42%; }
 .libraryWorkspaceTable th:nth-child(3) { width: 23%; }
-.libraryWorkspaceTable th:last-child { width: 72px; }
+.libraryWorkspaceTable th:last-child { width: max(72px, 5rem); }
 .libraryWorkspaceTable tbody tr:hover { background: var(--nova-hover); }
 .libraryRecordName { color: var(--nova-text); font-weight: 500; }
 .libraryRecordDetail,
 .libraryRecordMeta { color: var(--nova-text-dim); }
-.libraryRecordAction { height: 25px; padding: 0 8px; font-size: 0.66rem; }
+.libraryRecordAction {
+  min-height: max(25px, 1.7rem);
+  height: auto;
+  padding: 3px 8px;
+  font-size: 0.66rem;
+  line-height: 1.15;
+  white-space: nowrap;
+}
 
 .libraryWorkspaceEmpty {
   padding: 32px 18px;
@@ -1417,11 +1437,23 @@ html.light-mode {
     border-radius: 0;
     background: var(--nova-overlay-scrim-soft);
   }
-  .libraryWorkspaceToolbar { align-items: flex-start; flex-direction: column; gap: 8px; }
+  .libraryWorkspaceToolbar {
+    align-items: flex-start;
+    justify-content: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .libraryWorkspaceHeading { flex: 0 0 auto; }
   .libraryWorkspaceActions { width: 100%; }
   .libraryWorkspaceSearch { width: auto; flex: 1 1 auto; }
   .libraryWorkspaceTable th:nth-child(3),
   .libraryWorkspaceTable td:nth-child(3) { display: none; }
+}
+
+@media (max-width: 520px) {
+  .libraryWorkspaceActions { align-items: stretch; flex-direction: column; }
+  .libraryWorkspaceSearch,
+  .libraryWorkspaceManage { width: 100%; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

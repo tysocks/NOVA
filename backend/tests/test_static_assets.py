@@ -80,8 +80,14 @@ def test_overhaul_css_includes_channel_and_layer_components() -> None:
     assert "--nova-panel-shadow-edge:" in response.text
     assert "--nova-success: #167a63;" in response.text
     assert "--nova-danger: #b42330;" in response.text
+    assert "--nova-control-height: max(30px, 2rem);" in response.text
+    assert "--nova-table-row-height: max(36px, 2.25rem);" in response.text
     assert "background: var(--nova-overlay-scrim);" in response.text
     assert "box-shadow: var(--nova-panel-shadow-edge);" in response.text
+    assert ".libraryWorkspaceManage" in response.text
+    assert "white-space: nowrap;" in response.text
+    assert "justify-content: flex-start;" in response.text
+    assert ".libraryWorkspaceHeading { flex: 0 0 auto; }" in response.text
     assert ".plotEmptyState" in response.text
     assert ".reviewCreateGrid" in response.text
     assert ".reviewViewRow.active" in response.text
