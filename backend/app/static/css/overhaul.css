@@ -9,15 +9,27 @@
   --nova-success: #55b99d;
   --nova-warning: #d6a552;
   --nova-danger: #e06c75;
+  --nova-error: var(--nova-danger);
   --nova-activity-width: 48px;
   --nova-context-width: 264px;
   --nova-status-height: 24px;
   --nova-focus-ring: 0 0 0 2px var(--nova-view-bg), 0 0 0 4px var(--nova-accent-strong);
+  --nova-overlay-scrim: rgba(0, 0, 0, 0.34);
+  --nova-overlay-scrim-soft: rgba(0, 0, 0, 0.18);
+  --nova-panel-shadow-edge: -10px 0 28px rgba(0, 0, 0, 0.14);
+  --nova-panel-shadow-up: 0 -10px 28px rgba(0, 0, 0, 0.2);
 }
 
 html.light-mode {
   --nova-accent-strong: #316bd8;
   --nova-accent-soft: rgba(49, 107, 216, 0.11);
+  --nova-success: #167a63;
+  --nova-warning: #8a5a00;
+  --nova-danger: #b42330;
+  --nova-overlay-scrim: rgba(55, 53, 47, 0.16);
+  --nova-overlay-scrim-soft: rgba(55, 53, 47, 0.09);
+  --nova-panel-shadow-edge: -10px 0 28px rgba(55, 53, 47, 0.1);
+  --nova-panel-shadow-up: 0 -10px 28px rgba(55, 53, 47, 0.11);
 }
 
 .app {
@@ -385,7 +397,7 @@ html.light-mode {
 }
 
 .selectedChannelAction.remove:hover:not(:disabled) {
-  color: var(--nova-error, #ef6b73);
+  color: var(--nova-error);
 }
 
 .selectedChannelAction:disabled { opacity: 0.28; }
@@ -440,9 +452,9 @@ html.light-mode {
   gap: 4px;
   margin: 4px 2px 7px;
   padding: 8px;
-  border: 1px solid color-mix(in srgb, var(--nova-error, #ef6b73) 32%, var(--nova-divider));
+  border: 1px solid color-mix(in srgb, var(--nova-error) 32%, var(--nova-divider));
   border-radius: 6px;
-  background: color-mix(in srgb, var(--nova-error, #ef6b73) 8%, transparent);
+  background: color-mix(in srgb, var(--nova-error) 8%, transparent);
   color: var(--nova-text-dim);
   font-size: 0.68rem;
 }
@@ -573,7 +585,7 @@ html.light-mode {
 }
 .layerAction:hover:not(:disabled),
 .layerAction.active { color: var(--nova-text); background: var(--nova-active); }
-.layerAction.danger:hover:not(:disabled) { color: var(--nova-danger, #e06c75); }
+.layerAction.danger:hover:not(:disabled) { color: var(--nova-danger); }
 .layerAction:disabled { opacity: 0.28; }
 .layerAction svg { width: 14px; height: 14px; }
 .layerVisibility { opacity: 0.78; }
@@ -661,7 +673,7 @@ html.light-mode {
   padding: 0 9px;
 }
 .layerInspectorActions button:hover:not(:disabled) { background: var(--nova-hover); }
-.layerInspectorActions button.danger { color: var(--nova-danger, #e06c75); }
+.layerInspectorActions button.danger { color: var(--nova-danger); }
 .layerInspectorActions button:disabled { opacity: 0.38; }
 
 .main {
@@ -684,7 +696,7 @@ html.light-mode {
   display: flex;
   border-left: 1px solid var(--nova-divider);
   background: var(--nova-sidebar-bg);
-  box-shadow: -10px 0 28px rgba(0, 0, 0, 0.14);
+  box-shadow: var(--nova-panel-shadow-edge);
 }
 
 .pageTabBar {
@@ -1305,7 +1317,7 @@ html.light-mode {
   align-items: flex-start;
   justify-content: center;
   padding-top: min(16vh, 150px);
-  background: rgba(0, 0, 0, 0.34);
+  background: var(--nova-overlay-scrim);
   backdrop-filter: blur(2px);
 }
 
@@ -1387,7 +1399,7 @@ html.light-mode {
     height: min(52vh, 440px);
     border-top: 1px solid var(--nova-divider);
     border-left: 0;
-    box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.2);
+    box-shadow: var(--nova-panel-shadow-up);
   }
 }
 
@@ -1403,7 +1415,7 @@ html.light-mode {
     padding: 0;
     border: 0;
     border-radius: 0;
-    background: rgba(0, 0, 0, 0.18);
+    background: var(--nova-overlay-scrim-soft);
   }
   .libraryWorkspaceToolbar { align-items: flex-start; flex-direction: column; gap: 8px; }
   .libraryWorkspaceActions { width: 100%; }

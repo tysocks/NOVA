@@ -76,6 +76,12 @@ def test_overhaul_css_includes_channel_and_layer_components() -> None:
     assert ".railBtn:focus-visible .railTooltip" in response.text
     assert ".sidebar.sidebar-collapsed .toolbarBody" in response.text
     assert ".sidebarOverlayBackdrop.show" in response.text
+    assert "--nova-overlay-scrim:" in response.text
+    assert "--nova-panel-shadow-edge:" in response.text
+    assert "--nova-success: #167a63;" in response.text
+    assert "--nova-danger: #b42330;" in response.text
+    assert "background: var(--nova-overlay-scrim);" in response.text
+    assert "box-shadow: var(--nova-panel-shadow-edge);" in response.text
     assert ".plotEmptyState" in response.text
     assert ".reviewCreateGrid" in response.text
     assert ".reviewViewRow.active" in response.text
