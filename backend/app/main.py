@@ -188,6 +188,11 @@ def nova_app() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html", headers=_NO_STORE_HEADERS)
 
 
+@app.get("/ui-preview", include_in_schema=False)
+def ui_preview() -> FileResponse:
+    return FileResponse(STATIC_DIR / "ui-preview.html", headers=_NO_STORE_HEADERS)
+
+
 @app.get("/js/{file_path:path}", include_in_schema=False)
 def static_js(file_path: str) -> FileResponse:
     target = (STATIC_DIR / "js" / file_path).resolve()

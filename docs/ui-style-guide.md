@@ -16,7 +16,7 @@ Three rules govern the visual system:
 - Use a 4 px base grid. Preferred spacing steps: 4, 8, 12, 16, 24, and 32 px.
 - Use 28 px compact rows for navigation and data lists; use 32 px controls where precision clicking matters.
 - Separate regions with a one-pixel divider, not cards or shadows. Reserve shadows for floating menus, dialogs, and tooltips.
-- Give the workspace a useful empty state. An empty plot should explain the minimum workflow: choose sources, choose channels, then Plot (`F5`).
+- Keep a new plot blank and immediately interactive. Use only a compact plot-type label and ready-to-plot indicator; never block tabs or layout controls with onboarding instructions.
 - Preserve user-adjusted sidebar width, pane layout, and the last open tool. Avoid layout movement when states change.
 
 ## Color tokens
@@ -114,7 +114,7 @@ Do not use a gear for plot Options; reserve the gear for global Preferences. Do 
 
 ### Recommended changes, in priority order
 
-1. **Make the empty workspace instructive.** The current blank canvas dominates the first impression. Add a centered, low-contrast three-step empty state and show `F5` beside Plot.
+1. **Keep empty plots unobtrusive.** Show the plot type and a low-contrast ready-to-plot indicator without instructions, overlays, or controls that block tabs and layout editing.
 2. **Strengthen selection and focus hierarchy.** Keep the neutral selected fill, but add the slim active rail marker and a clearly visible keyboard focus ring. Focus and selection must not look identical.
 3. **Clarify rail semantics.** Use the vocabulary above consistently. The current icon update addresses Masks, Ranges, Options, Pages, and Plot.
 4. **Surface labels on demand.** Show a compact tooltip after 300–500 ms with the label and shortcut, e.g. `Plot  F5`. Titles alone are inconsistent across embedded browser engines.

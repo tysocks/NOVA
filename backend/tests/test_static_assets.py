@@ -20,10 +20,32 @@ def test_css_route_rejects_missing_assets() -> None:
     assert response.status_code == 404
 
 
+def test_ui_preview_renders_shared_tokens_and_both_themes() -> None:
+    response = client.get("/ui-preview")
+
+    assert response.status_code == 200
+    assert 'href="/css/tokens.css"' in response.text
+    assert 'href="/css/overhaul.css"' in response.text
+    assert 'data-nova-theme="dark"' in response.text
+    assert 'data-nova-theme="light"' in response.text
+    assert 'id="componentSetTemplate"' in response.text
+    assert "Ready to plot" in response.text
+
+
+def test_shared_theme_tokens_are_served_as_css() -> None:
+    response = client.get("/css/tokens.css")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/css")
+    assert "--nova-view-bg:" in response.text
+    assert '[data-nova-theme="light"]' in response.text
+
+
 def test_overhaul_explore_and_analysis_surfaces_are_mounted() -> None:
     response = client.get("/")
 
     assert response.status_code == 200
+    assert 'href="/css/tokens.css"' in response.text
     assert 'id="sourceQuickSearch"' in response.text
     assert 'id="channelQuickSearch"' in response.text
     assert 'data-channel-browser-tab="available"' in response.text

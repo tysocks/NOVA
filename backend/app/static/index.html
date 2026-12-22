@@ -7,50 +7,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/tokens.css">
   <script src="/js/plotly-2.35.2.min.js"></script>
   <style>
-    :root {
-      color-scheme:dark;
-      --nova-base-font-size:14px;
-      /* Notion dark */
-      --nova-ui-bg:#202020;
-      --nova-sidebar-bg:#202020;
-      --nova-view-bg:#191919;
-      --nova-accent:#6f6f6f;
-      --nova-text:rgba(255,255,255,0.9);
-      --nova-text-dim:rgba(255,255,255,0.56);
-      --nova-divider:rgba(255,255,255,0.09);
-      --nova-hover:rgba(255,255,255,0.055);
-      --nova-active:rgba(255,255,255,0.11);
-      --nova-line:rgba(255,255,255,0.16);
-      --nova-surface:#252525;
-      --nova-elevated:#2f2f2f;
-      --nova-input-bg:#2f2f2f;
-      --nova-btn-bg:rgba(255,255,255,0.055);
-      --nova-shadow:0 14px 40px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.06);
-      --nova-radius-xs:4px;
-      --nova-radius-sm:6px;
-      --nova-radius-md:8px;
-      --nova-radius-lg:10px;
-    }
-    html.light-mode {
-      color-scheme:light;
-      --nova-ui-bg:#ffffff;
-      --nova-sidebar-bg:#f7f6f3;
-      --nova-view-bg:#ffffff;
-      --nova-accent:#787774;
-      --nova-text:rgba(55,53,47,0.95);
-      --nova-text-dim:rgba(55,53,47,0.58);
-      --nova-divider:rgba(55,53,47,0.09);
-      --nova-hover:rgba(55,53,47,0.06);
-      --nova-active:rgba(55,53,47,0.1);
-      --nova-line:rgba(55,53,47,0.16);
-      --nova-surface:#ffffff;
-      --nova-elevated:#ffffff;
-      --nova-input-bg:#ffffff;
-      --nova-btn-bg:rgba(55,53,47,0.06);
-      --nova-shadow:0 14px 40px rgba(15,15,15,0.12), 0 0 0 1px rgba(55,53,47,0.08);
-    }
     *{ box-sizing:border-box; }
     html{ font-size:var(--nova-base-font-size); height:100%; }
     body{ margin:0; font-family:var(--nova-font-family,"Inter",system-ui,-apple-system,"Segoe UI",sans-serif); font-size:1rem; background:var(--nova-view-bg); color:var(--nova-text); height:100%; min-height:100%; overflow:hidden; -webkit-font-smoothing:antialiased; letter-spacing:-0.003em; display:flex; flex-direction:column; }

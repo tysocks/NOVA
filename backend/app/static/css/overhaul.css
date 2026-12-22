@@ -22,7 +22,8 @@
   --nova-panel-shadow-up: 0 -10px 28px rgba(0, 0, 0, 0.2);
 }
 
-html.light-mode {
+html.light-mode,
+[data-nova-theme="light"] {
   --nova-accent-strong: #316bd8;
   --nova-accent-soft: rgba(49, 107, 216, 0.11);
   --nova-success: #167a63;
