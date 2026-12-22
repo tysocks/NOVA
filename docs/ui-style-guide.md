@@ -136,3 +136,11 @@ Before merging a UI change, verify:
 - Light and dark themes were checked.
 - Empty, long-label, high-density, and narrow-sidebar cases were checked.
 - No data color is reused as decorative chrome.
+
+### Visual regression workflow
+
+The component preview at `/ui-preview` is the canonical visual baseline for shared chrome. It uses the same token and overhaul stylesheets as the production shell.
+
+- Run the pixel comparison with `NOVA_RUN_VISUAL_TESTS=1 python -m pytest backend/tests/test_ui_visual_regression.py -q`.
+- After reviewing an intentional visual change, update the baseline with `python backend/tests/visual/ui_preview_regression.py --update`.
+- Failed comparisons write the actual capture and an amplified diff to `.visual-artifacts/`.

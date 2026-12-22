@@ -1,6 +1,7 @@
 .venv/
 __pycache__/
 .pytest_cache/
+.pytest_*/
 *.py[cod]
 *.pyo
 *.pyd
@@ -49,3 +50,4 @@ build/
 dist/
 packaging/output/
 assets/NOVA_ICON.ico
+.visual-artifacts/
