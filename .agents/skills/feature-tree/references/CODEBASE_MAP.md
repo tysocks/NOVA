@@ -31,7 +31,8 @@ NOVA/
       static/index.html          Entire UI (CSS + ~30k lines)
       static/js/nova-v3.js       v3 series client
     tests/                       pytest suite
-  .agents/skills/feature-tree/   This skill
+  .agents/skills/feature-tree/   Architecture map (this skill)
+  .agents/skills/ui-design/      Visual and interaction conventions
 ```
 
 ## Purpose of major directories

@@ -1,5 +1,9 @@
 # Feature-tree changelog
 
+## 2026-12-26 — pointer to the UI design skill
+
+- Noted `.agents/skills/ui-design/` in the codebase map. Hierarchy and navigation stay in this tree. No feature IDs changed.
+
 ## 2026-12-24 — initial tree
 
 - Verified against commit `01a98be5729d3446ac8c08de0d5842415500ec2e`.
