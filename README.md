@@ -270,6 +270,7 @@ Primary query API: `POST /api/v3/series/query`. Health check: `GET /health`.
 - `examples/` — Sample CSV / Parquet / Arrow
 - `docs/data-file-formats.md` — File format rules
 - `.agents/skills/feature-tree/` — Agent feature tree (architecture map; see `AGENTS.md`)
+- `.agents/skills/ui-design/` — Agent visual and interaction conventions (not a second navigation map)
 
 Runtime data (not committed): `%LOCALAPPDATA%\NOVA\` — libraries, settings, session Parquet, catalog cache, desktop profile. Override with `NOVA_USER_DATA_DIR`.
 
